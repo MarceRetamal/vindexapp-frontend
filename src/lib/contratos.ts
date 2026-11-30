@@ -1,0 +1,84 @@
+import type { DatosContrato, Etiqueta, Honorarios, InfoTipo, Persona, Profesional } from '../api/contratos';
+import { hoyEnArgentina } from './fechas';
+
+const FORMATO_MONTO = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
+
+export function pesos(centavos: number): string {
+  return FORMATO_MONTO.format(centavos / 100);
+}
+
+/** "1.500.000,50", "1500000.5" o "1500000" → centavos. null si no es un número válido. */
+export function aCentavos(texto: string): number | null {
+  const limpio = texto.trim().replace(/\s/g, '');
+  if (limpio === '') return null;
+  // Con coma decimal se quitan los puntos de miles; sin coma, el punto es el decimal.
+  const normal = limpio.includes(',') ? limpio.replace(/\./g, '').replace(',', '.') : limpio;
+  const n = Number(normal);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+}
+
+/** Centavos → texto editable ("1500000.50"); 0 o vacío → "". */
+export function aTexto(centavos: number | null | undefined): string {
+  return centavos ? (centavos / 100).toFixed(2).replace(/\.00$/, '') : '';
+}
+
+export function bpAPorcentaje(bp: number | null | undefined): string {
+  return bp ? String(bp / 100).replace('.', ',') : '';
+}
+
+export function porcentajeABp(texto: string): number | null {
+  const n = Number(texto.trim().replace(',', '.'));
+  return texto.trim() !== '' && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+}
+
+export const TABLEROS: { clave: Etiqueta; titulo: string; detalle: string; tono?: 'alerta' | 'ok' }[] = [
+  { clave: 'vigente', titulo: 'Vigentes', detalle: 'contratos firmados en curso' },
+  { clave: 'a_cobrar', titulo: 'A cobrar', detalle: 'saldo pendiente' },
+  { clave: 'para_intimar', titulo: 'Para intimar', detalle: 'cuotas vencidas impagas', tono: 'alerta' },
+  { clave: 'en_ejecucion', titulo: 'En ejecución', detalle: 'juicio de honorarios, saldo' },
+  { clave: 'cobrado', titulo: 'Cobrados', detalle: 'cobrado por completo', tono: 'ok' },
+  { clave: 'cerrado', titulo: 'Cerrados', detalle: 'finalizados o rescindidos' },
+];
+
+export const ETIQUETA_TEXTO: Record<Etiqueta, string> = {
+  borrador: 'Borrador',
+  vigente: 'Vigente',
+  cerrado: 'Cerrado',
+  cobrado: 'Cobrado',
+  a_cobrar: 'A cobrar',
+  para_intimar: 'Para intimar',
+  en_ejecucion: 'En ejecución',
+  pendiente_resultado: 'Espera resultado',
+};
+
+export function personaVacia(): Persona {
+  return {
+    tipo: 'fisica', nombre: '', apellido: '', razon_social: '', representante: '', dni: '', cuit: '', estado_civil: '', nacionalidad: 'argentina',
+    domicilio: '', localidad: '', email: '', telefono: '', caracter: 'por derecho propio', cliente_id: '',
+  };
+}
+
+function profesionalVacio(): Profesional {
+  return {
+    nombre: '', apellido: '', titulo: 'abogado', dni: '', cuit: '', matricula: '', colegio: 'Colegio de Abogados del Departamento Judicial de La Plata',
+    domicilio_real: '', domicilio_procesal: '', email: '', telefono: '', condicion_iva: '',
+  };
+}
+
+function honorariosIniciales(info: InfoTipo): Honorarios {
+  const modalidad = info.modalidades[0] ?? 'fijo';
+  return {
+    modalidad, monto_total: 0, porcentaje_bp: 0, valor_hora: 0, abono_dia_pago: 10, abono_meses: null, preaviso_dias: 30,
+    asume_gastos_y_costas: info.id === 'cuota_litis', costas_adicionales: true, monto_estimado_juicio: null, iva: 'no_incluye',
+    forma_pago: 'contado', cuotas: [], mora: 'art552', tasa_anual_bp: null, caducidad_plazos: true, transaccion: 'etapas',
+    instancias: 'todas', etapas_comprendidas: '', incluye_ejecucion: false, incluye_recursos_extraordinarios: false,
+  };
+}
+
+export function datosIniciales(info: InfoTipo): DatosContrato {
+  return {
+    lugar: 'La Plata', fecha: hoyEnArgentina(), clientes: [personaVacia()], profesionales: [profesionalVacio()], obligados_solidarios: [],
+    departamento_judicial: 'La Plata', competencia: '', causas: [], objeto: '', honorarios: honorariosIniciales(info),
+    clausulas: { autoriza_retencion: true, registro_colegio: true, reconocimiento_firmas: true, datos_personales: true, notificaciones_email: true, notificaciones_whatsapp: false, adicionales: [] },
+  };
+}

@@ -25,3 +25,20 @@ export async function pedido<T>(ruta: string, opciones?: RequestInit): Promise<T
 
   return resp.json();
 }
+
+/** Descarga un archivo (por ejemplo el contrato en Word) con la sesión del panel. Lanza el mensaje del servidor si falla. */
+export async function descargarArchivo(ruta: string, nombre: string): Promise<void> {
+  const resp = await fetch(`${BASE_URL}${ruta}`, { headers: { ...(demoActiva() ? { 'X-Vindex-Demo': '1' } : {}) } });
+  if (!resp.ok) {
+    const cuerpo = await resp.json().catch(() => ({}));
+    throw Object.assign(new Error(cuerpo.error ?? `Error ${resp.status} al descargar el archivo.`), { cuerpo });
+  }
+  const url = URL.createObjectURL(await resp.blob());
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
