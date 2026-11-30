@@ -3,6 +3,7 @@ import { SparklesIcon } from 'lucide-react';
 import { api, AVISO_IA, type AnalisisProveido as Analisis } from '../api/ia';
 import { Button } from '@/componentes/ui/button';
 import { haceCuanto } from '../lib/fechas';
+import { VistaPreviaIA } from './VistaPreviaIA';
 
 const botonClases = 'rounded-sharp border border-line text-text-gray-light hover:text-white';
 
@@ -26,27 +27,58 @@ export function AnalisisProveido({ novedadId }: { novedadId: string }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function analizar(rehacer = false) {
+  const [vista, setVista] = useState<{ rehacer: boolean } | null>(null);
+
+  /** Si ya hay un análisis guardado se muestra (no sale nada ni se cobra); si no, se abre la vista previa. */
+  async function iniciar() {
     setCargando(true);
     setError(null);
     try {
-      const r = await api.analizarProveido(novedadId, rehacer);
-      setAnalisis({ datos: r.analisis, creado_en: r.creado_en });
+      const guardado = await api.analisisGuardado(novedadId);
+      setAnalisis({ datos: guardado.analisis, creado_en: guardado.creado_en });
     } catch (e) {
+      const causa = (e as { cuerpo?: { causa?: string } }).cuerpo?.causa;
+      if (causa === 'sin_analisis') setVista({ rehacer: false });
+      else setError(e instanceof Error ? e.message : 'No se pudo consultar el análisis.');
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  async function analizar(rehacer: boolean, ocultar: string[]) {
+    setCargando(true);
+    setError(null);
+    try {
+      const r = await api.analizarProveido(novedadId, rehacer, ocultar);
+      setAnalisis({ datos: r.analisis, creado_en: r.creado_en });
+      setVista(null);
+    } catch (e) {
+      setVista(null);
       setError(e instanceof Error ? e.message : 'No se pudo analizar el proveído.');
     } finally {
       setCargando(false);
     }
   }
 
+  const dialogo = vista && (
+    <VistaPreviaIA
+      titulo="Analizar el proveído con IA"
+      cargar={(ocultar) => api.vistaPreviaProveido(novedadId, ocultar)}
+      alConfirmar={(ocultar) => void analizar(vista.rehacer, ocultar)}
+      alCerrar={() => setVista(null)}
+      enviando={cargando}
+    />
+  );
+
   if (!analisis) {
     return (
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button variant="ghost" size="sm" className={botonClases} onClick={() => void analizar()} disabled={cargando}>
+        <Button variant="ghost" size="sm" className={botonClases} onClick={() => void iniciar()} disabled={cargando}>
           <SparklesIcon className="mr-1.5 size-3.5" aria-hidden />
           {cargando ? 'Analizando el proveído…' : 'Analizar con IA'}
         </Button>
         {error && <span className="text-xs text-warning">{error}</span>}
+        {dialogo}
       </div>
     );
   }
@@ -103,11 +135,12 @@ export function AnalisisProveido({ novedadId }: { novedadId: string }) {
       )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
         <p className="text-xs text-text-gray-light">{AVISO_IA} El vencimiento exacto lo calcula Plazos.</p>
-        <Button variant="ghost" size="sm" className={botonClases} onClick={() => void analizar(true)} disabled={cargando}>
+        <Button variant="ghost" size="sm" className={botonClases} onClick={() => setVista({ rehacer: true })} disabled={cargando}>
           {cargando ? 'Analizando…' : 'Volver a analizar'}
         </Button>
       </div>
       {error && <p className="mt-2 text-xs text-warning">{error}</p>}
+      {dialogo}
     </section>
   );
 }

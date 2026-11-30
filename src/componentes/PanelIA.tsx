@@ -5,6 +5,7 @@ import { api as apiEstrategias } from '../api/estrategias';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { Textarea } from '@/componentes/ui/textarea';
+import { VistaPreviaIA } from './VistaPreviaIA';
 
 const campoClases = 'rounded-sharp bg-graphite border-line focus-visible:ring-silver';
 const botonPrincipal =
@@ -26,21 +27,29 @@ export function PanelIA({ expedienteId, alGuardarNota }: { expedienteId: string;
   const [resultado, setResultado] = useState<{ modo: Modo; texto: string; anonimizados: number } | null>(null);
   const [cargando, setCargando] = useState(false);
   const [mensaje, setMensaje] = useState<{ texto: string; tipo: 'ok' | 'error' } | null>(null);
+  const [revisando, setRevisando] = useState(false);
 
-  async function generar(e: React.FormEvent) {
+  /** El formulario no envía: abre la vista previa. Recién al confirmar sale el pedido a la IA. */
+  function pedirVistaPrevia(e: React.FormEvent) {
     e.preventDefault();
+    setMensaje(null);
+    setRevisando(true);
+  }
+
+  async function generar(ocultar: string[]) {
     setCargando(true);
     setMensaje(null);
     try {
       const r =
         modo === 'estrategia'
-          ? await api.estrategia(expedienteId, pregunta.trim() || undefined)
-          : await api.escrito(expedienteId, tipoEscrito.trim(), instrucciones.trim() || undefined);
+          ? await api.estrategia(expedienteId, pregunta.trim() || undefined, ocultar)
+          : await api.escrito(expedienteId, tipoEscrito.trim(), instrucciones.trim() || undefined, ocultar);
       setResultado({ modo, texto: r.texto, anonimizados: r.anonimizados });
     } catch (err) {
       setMensaje({ texto: err instanceof Error ? err.message : 'No se pudo generar.', tipo: 'error' });
     } finally {
       setCargando(false);
+      setRevisando(false);
     }
   }
 
@@ -90,7 +99,7 @@ export function PanelIA({ expedienteId, alGuardarNota }: { expedienteId: string;
         ))}
       </div>
 
-      <form onSubmit={(e) => void generar(e)} className="flex flex-col gap-2">
+      <form onSubmit={pedirVistaPrevia} className="flex flex-col gap-2">
         {modo === 'estrategia' ? (
           <>
             <label htmlFor="ia-pregunta" className="text-xs text-text-gray-light">Qué querés decidir (opcional)</label>
@@ -128,7 +137,7 @@ export function PanelIA({ expedienteId, alGuardarNota }: { expedienteId: string;
         )}
         <div>
           <Button type="submit" size="sm" className={botonPrincipal} disabled={cargando || (modo === 'escrito' && tipoEscrito.trim() === '')}>
-            {cargando ? 'Pensando… puede tardar un minuto' : modo === 'estrategia' ? 'Analizar la causa' : 'Redactar borrador'}
+            {cargando ? 'Pensando… puede tardar un minuto' : modo === 'estrategia' ? 'Revisar y analizar la causa' : 'Revisar y redactar borrador'}
           </Button>
         </div>
       </form>
@@ -151,6 +160,19 @@ export function PanelIA({ expedienteId, alGuardarNota }: { expedienteId: string;
         </div>
       )}
       {mensaje && <p className={`mt-2 text-xs ${mensaje.tipo === 'ok' ? 'text-success' : 'text-warning'}`}>{mensaje.texto}</p>}
+      {revisando && (
+        <VistaPreviaIA
+          titulo={modo === 'estrategia' ? 'Analizar la causa con IA' : 'Redactar un borrador con IA'}
+          cargar={(ocultar) =>
+            modo === 'estrategia'
+              ? api.vistaPreviaEstrategia(expedienteId, pregunta.trim() || undefined, ocultar)
+              : api.vistaPreviaEscrito(expedienteId, tipoEscrito.trim(), instrucciones.trim() || undefined, ocultar)
+          }
+          alConfirmar={(ocultar) => void generar(ocultar)}
+          alCerrar={() => setRevisando(false)}
+          enviando={cargando}
+        />
+      )}
     </section>
   );
 }
