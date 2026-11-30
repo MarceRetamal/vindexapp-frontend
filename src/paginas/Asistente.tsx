@@ -6,6 +6,7 @@ import { PageHeader } from '../componentes/PageHeader';
 import { ErrorBanner } from '../componentes/ErrorBanner';
 import { Button } from '@/componentes/ui/button';
 import { Textarea } from '@/componentes/ui/textarea';
+import { VistaPreviaIA } from '../componentes/VistaPreviaIA';
 
 const campoClases = 'rounded-sharp bg-graphite border-line focus-visible:ring-silver';
 const botonPrincipal =
@@ -25,6 +26,7 @@ export function Asistente() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fin = useRef<HTMLDivElement>(null);
+  const [revisando, setRevisando] = useState(false);
 
   useEffect(() => {
     api.estado().then(setEstado).catch(() => setEstado(null));
@@ -38,17 +40,30 @@ export function Asistente() {
     fin.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [mensajes, cargando]);
 
-  async function enviar(e: React.FormEvent) {
+  /** Lo que se enviaría: la conversación hasta ahora más el mensaje que está escrito. */
+  function conversacionPendiente(): MensajeConsulta[] {
+    return [...mensajes, { rol: 'abogado' as const, texto: borrador.trim() }].slice(-20);
+  }
+
+  /** Enviar no sale directo: abre la vista previa. */
+  function pedirVistaPrevia(e: React.FormEvent) {
     e.preventDefault();
+    if (borrador.trim() === '') return;
+    setError(null);
+    setRevisando(true);
+  }
+
+  async function enviar(ocultar: string[]) {
     const texto = borrador.trim();
     if (!texto) return;
     const nuevos: MensajeConsulta[] = [...mensajes, { rol: 'abogado', texto }];
     setMensajes(nuevos);
     setBorrador('');
+    setRevisando(false);
     setCargando(true);
     setError(null);
     try {
-      const r = await api.consulta(nuevos.slice(-20), expedienteId || undefined);
+      const r = await api.consulta(nuevos.slice(-20), expedienteId || undefined, ocultar);
       setMensajes([...nuevos, { rol: 'ia', texto: r.texto }]);
       api.estado().then(setEstado).catch(() => undefined);
     } catch (err) {
@@ -139,7 +154,7 @@ export function Asistente() {
 
       {error && <ErrorBanner message={error} />}
 
-      <form onSubmit={(e) => void enviar(e)} className="mt-4 flex flex-col gap-2">
+      <form onSubmit={pedirVistaPrevia} className="mt-4 flex flex-col gap-2">
         <label htmlFor="asistente-consulta" className="sr-only">Tu consulta</label>
         <Textarea
           id="asistente-consulta"
@@ -147,7 +162,7 @@ export function Asistente() {
           value={borrador}
           onChange={(e) => setBorrador(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void enviar(e);
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) pedirVistaPrevia(e);
           }}
           placeholder="Tu consulta (Ctrl + Enter para enviar)"
           maxLength={8000}
@@ -159,10 +174,18 @@ export function Asistente() {
             {estado && ` Uso del mes: USD ${estado.consumo_mes_usd.toFixed(2)} de ${estado.tope_mes_usd}.`}
           </p>
           <Button type="submit" className={botonPrincipal} disabled={cargando || borrador.trim() === '' || mensajes.length >= 19}>
-            Consultar
+            Revisar y consultar
           </Button>
         </div>
       </form>
+      {revisando && (
+        <VistaPreviaIA
+          titulo="Consultar a la IA"
+          cargar={(ocultar) => api.vistaPreviaConsulta(conversacionPendiente(), expedienteId || undefined, ocultar)}
+          alConfirmar={(ocultar) => void enviar(ocultar)}
+          alCerrar={() => setRevisando(false)}
+        />
+      )}
     </div>
   );
 }
