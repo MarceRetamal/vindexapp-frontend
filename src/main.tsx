@@ -35,7 +35,7 @@ function Arranque() {
   }
 
   if (estado === 'error') {
-    return <PantallaMarca titulo="No se pudo iniciar sesión" detalle={error} />;
+    return <PantallaMarca titulo="No se pudo iniciar sesión" detalle={error} error />;
   }
 
   return <RouterProvider router={router} />;
