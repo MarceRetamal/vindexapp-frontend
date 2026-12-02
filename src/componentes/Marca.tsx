@@ -33,20 +33,55 @@ export function Wordmark({ className = '' }: { className?: string }) {
   );
 }
 
-/** Pantalla completa de marca (arranque, error de sesión): isologo vertical de máxima jerarquía. */
-export function PantallaMarca({ titulo, detalle }: { titulo: string; detalle?: string }) {
+/**
+ * Pantalla completa de marca (arranque, error de sesión): escena en Negro Estructural con luz de plata
+ * difusa y un panel de vidrio esmerilado con el isologo. El ingreso lo resuelve Cloudflare Access fuera de la
+ * app; esta pantalla es lo que se ve mientras se verifica la sesión o cuando falla.
+ */
+export function PantallaMarca({
+  titulo,
+  detalle,
+  error = false,
+  onReintentar,
+}: {
+  titulo: string;
+  detalle?: string;
+  error?: boolean;
+  onReintentar?: () => void;
+}) {
   return (
-    <div className="min-h-screen bg-structural-black flex flex-col items-center justify-center px-6 text-center">
-      <img
-        src={isologo}
-        alt="VINDEX LEGAL"
-        width={160}
-        className="aparecer mix-blend-lighten select-none"
-        draggable={false}
-      />
-      <div className="mt-10 h-px w-10 bg-silver-deep" />
-      <p className="mt-6 text-xs font-light uppercase tracking-[0.3em] text-silver">{titulo}</p>
-      {detalle && <p className="mt-3 max-w-sm text-sm text-text-gray-light">{detalle}</p>}
+    <div className="vx-escena">
+      <div className="vx-luz vx-luz-a" aria-hidden />
+      <div className="vx-luz vx-luz-b" aria-hidden />
+      <div className="vx-reja" aria-hidden />
+      <div className="vx-grano" aria-hidden />
+
+      <main className="vx-centro">
+        <section className="vx-vidrio aparecer" role={error ? 'alert' : 'status'} aria-live="polite">
+          <span className="vx-brillo" aria-hidden />
+          <img
+            src={isologo}
+            alt="VINDEX LEGAL"
+            width={128}
+            className="vx-logo select-none"
+            draggable={false}
+          />
+          <div className="vx-filete" aria-hidden />
+          <p className="vx-kicker">{error ? 'Acceso interrumpido' : 'Acceso al sistema'}</p>
+          <h1 className="vx-titulo">{titulo}</h1>
+          {detalle && <p className="vx-detalle">{detalle}</p>}
+          {error ? (
+            <button type="button" className="vx-boton" onClick={onReintentar ?? (() => window.location.reload())}>
+              Reintentar
+            </button>
+          ) : (
+            <div className="vx-carga" aria-hidden>
+              <span />
+            </div>
+          )}
+        </section>
+        <p className="vx-pie">Estudio Jurídico · La Plata · Acceso restringido</p>
+      </main>
     </div>
   );
 }

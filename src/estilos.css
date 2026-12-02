@@ -210,3 +210,201 @@ input, select, textarea { font-family: inherit; font-size: 14px; }
     @apply font-sans;
   }
 }
+
+/* ---------- Pantalla de marca: escena y vidrio (VINDEX LEGAL) ---------- */
+.vx-escena {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--color-structural-black);
+  isolation: isolate;
+}
+/* El logo trae fondo casi negro: la máscara disuelve sus bordes en el vidrio en vez de dejar un recuadro */
+.vx-logo {
+  display: block;
+  margin: 0 auto;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent);
+  mask-composite: intersect;
+}
+.vx-luz {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: -1;
+  will-change: transform;
+}
+.vx-luz-a {
+  width: 46rem;
+  height: 46rem;
+  top: -16rem;
+  left: -12rem;
+  background: radial-gradient(closest-side, rgb(199 204 211 / 0.3), transparent);
+  animation: vx-deriva-a 26s ease-in-out infinite alternate;
+}
+.vx-luz-b {
+  width: 40rem;
+  height: 40rem;
+  bottom: -18rem;
+  right: -10rem;
+  background: radial-gradient(closest-side, rgb(139 146 156 / 0.3), transparent);
+  animation: vx-deriva-b 32s ease-in-out infinite alternate;
+}
+.vx-reja {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgb(199 204 211 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(199 204 211 / 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, transparent 72%);
+}
+.vx-grano {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.vx-centro {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  padding: 1.5rem 16px;
+}
+.vx-vidrio {
+  position: relative;
+  width: 100%;
+  max-width: 25rem;
+  padding: 2.75rem 2.25rem 2.5rem;
+  text-align: center;
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.01) 42%, rgb(199 204 211 / 0.04)),
+    rgb(7 9 12 / 0.78);
+  border: 1px solid rgb(199 204 211 / 0.16);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.12) inset,
+    0 -1px 0 rgb(0 0 0 / 0.5) inset,
+    0 30px 80px -20px rgb(0 0 0 / 0.85),
+    0 0 0 1px rgb(0 0 0 / 0.4);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  backdrop-filter: blur(28px) saturate(140%);
+  overflow: hidden;
+}
+/* Reflejo diagonal de plata que recorre el vidrio muy lentamente */
+.vx-brillo {
+  position: absolute;
+  inset: -40% -60%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.07) 50%, transparent 58%);
+  animation: vx-barrido 9s ease-in-out infinite;
+}
+.vx-filete {
+  width: 2.5rem;
+  height: 1px;
+  margin: 1.75rem auto 1.5rem;
+  background: linear-gradient(90deg, transparent, var(--color-silver), transparent);
+}
+.vx-kicker {
+  font-size: 0.6875rem;
+  font-weight: 300;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--color-silver-deep);
+  padding-left: 0.42em;
+}
+.vx-titulo {
+  margin-top: 0.6rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-white);
+}
+.vx-detalle {
+  margin: 0.9rem auto 0;
+  max-width: 19rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  font-weight: 300;
+  color: var(--color-silver);
+  word-break: break-word;
+}
+.vx-carga {
+  position: relative;
+  height: 2px;
+  margin: 1.75rem auto 0;
+  width: 7rem;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: rgb(199 204 211 / 0.14);
+}
+.vx-carga span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--color-silver), transparent);
+  animation: vx-carga 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.vx-boton {
+  margin-top: 1.75rem;
+  min-height: 44px;
+  padding: 0 2rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--color-structural-black);
+  background: linear-gradient(180deg, #e4e7eb, var(--color-silver) 55%, var(--color-silver-deep));
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 10px 30px -10px rgb(199 204 211 / 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+.vx-boton:hover { filter: brightness(1.06); box-shadow: 0 1px 0 rgb(255 255 255 / 0.55) inset, 0 14px 36px -10px rgb(199 204 211 / 0.6); }
+.vx-boton:active { transform: translateY(1px); }
+.vx-boton:focus-visible { outline: 2px solid var(--color-silver); outline-offset: 3px; }
+.vx-pie {
+  font-size: 0.625rem;
+  font-weight: 300;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--color-silver-deep);
+  opacity: 0.8;
+}
+
+@keyframes vx-deriva-a { to { transform: translate3d(9rem, 6rem, 0) scale(1.12); } }
+@keyframes vx-deriva-b { to { transform: translate3d(-8rem, -5rem, 0) scale(1.1); } }
+@keyframes vx-barrido { 0%, 55% { transform: translateX(-35%); } 100% { transform: translateX(35%); } }
+@keyframes vx-carga { 0% { transform: translateX(-110%); } 100% { transform: translateX(290%); } }
+
+@media (max-width: 480px) {
+  .vx-vidrio { padding: 2.25rem 1.5rem 2rem; border-radius: 1rem; }
+  .vx-luz { filter: blur(70px); }
+  .vx-pie { letter-spacing: 0.18em; font-size: 0.5625rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vx-luz, .vx-brillo, .vx-carga span { animation: none; }
+  .vx-carga span { width: 100%; opacity: 0.5; }
+}
+/* Sin soporte de vidrio esmerilado, un fondo más opaco mantiene la lectura */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vx-vidrio { background: rgb(21 24 30 / 0.92); }
+}
