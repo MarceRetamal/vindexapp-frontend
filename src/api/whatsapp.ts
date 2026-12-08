@@ -14,6 +14,10 @@ export interface ConversacionResumen {
   area: string | null;
   urgente: number;
   es_propio: number;
+  /** 1 = número bloqueado: sus mensajes se guardan, pero el asistente no contesta, no hay aviso ni seguimiento. */
+  bloqueado: number;
+  /** Hasta cuándo (segundos) está silenciado por mandar demasiados mensajes seguidos; null si no lo está. */
+  silenciado_hasta: number | null;
   cliente_id: string | null;
   expediente_id: string | null;
   cliente_nombre: string | null;
@@ -59,6 +63,7 @@ export const api = {
   abrir: (t: string) => pedido<{ conversacion: Conversacion; mensajes: MensajeWhatsApp[] }>(`/whatsapp/conversaciones/${tel(t)}`),
   responder: (t: string, texto: string) => pedido<{ ok: true }>(`/whatsapp/conversaciones/${tel(t)}/mensajes`, { method: 'POST', body: JSON.stringify({ texto }) }),
   asistente: (t: string, activo: boolean) => pedido<{ ok: true }>(`/whatsapp/conversaciones/${tel(t)}/asistente`, { method: 'POST', body: JSON.stringify({ activo }) }),
+  bloquear: (t: string, bloqueado: boolean) => pedido<{ ok: true }>(`/whatsapp/conversaciones/${tel(t)}/bloqueo`, { method: 'POST', body: JSON.stringify({ bloqueado }) }),
   vincular: (t: string, datos: { cliente_id?: string | null; expediente_id?: string | null }) =>
     pedido<{ ok: true; cliente_id: string | null; expediente_id: string | null }>(`/whatsapp/conversaciones/${tel(t)}`, { method: 'PATCH', body: JSON.stringify(datos) }),
   crearCliente: (t: string, datos: { nombre?: string; apellido?: string } = {}) =>
