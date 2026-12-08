@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import {
   AlertTriangleIcon,
   ArrowLeftIcon,
+  BanIcon,
   BotIcon,
   CheckCheckIcon,
   CheckIcon,
@@ -99,6 +100,8 @@ function iniciales(texto: string): string {
 
 function estadoDe(c: ConversacionResumen): { texto: string; clase: string; punto: string } {
   if (c.es_propio) return { texto: 'Número del estudio', clase: 'text-text-gray-light', punto: 'bg-text-gray-light' };
+  if (c.bloqueado) return { texto: 'Bloqueado', clase: 'text-warning', punto: 'bg-warning' };
+  if (c.silenciado_hasta && c.silenciado_hasta * 1000 > Date.now()) return { texto: 'Silenciado por exceso de mensajes', clase: 'text-warning', punto: 'bg-warning' };
   if (c.estado === 'humano') return { texto: 'La atendés vos', clase: 'text-silver', punto: 'bg-silver' };
   if (c.estado === 'derivado') return { texto: 'Espera respuesta', clase: 'text-warning', punto: 'bg-warning' };
   return { texto: 'Con el asistente', clase: 'text-silver-deep', punto: 'bg-silver-deep' };
@@ -339,6 +342,8 @@ function Chat({ telefono, onVolver, onCambio, onGestionar }: { telefono: string;
   const [mensajes, setMensajes] = useState<MensajeWhatsApp[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [ficha, setFicha] = useState(false);
+  const [confirmarBloqueo, setConfirmarBloqueo] = useState(false);
+  const [bloqueando, setBloqueando] = useState(false);
   const fondo = useRef<HTMLDivElement>(null);
   const ultimo = useRef('');
 
@@ -371,6 +376,20 @@ function Chat({ telefono, onVolver, onCambio, onGestionar }: { telefono: string;
       onCambio();
     } catch (err) {
       setError((err as Error).message);
+    }
+  }
+
+  async function bloquear(bloqueado: boolean) {
+    setBloqueando(true);
+    try {
+      await api.bloquear(telefono, bloqueado);
+      setConfirmarBloqueo(false);
+      cargar();
+      onCambio();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBloqueando(false);
     }
   }
 
@@ -426,6 +445,18 @@ function Chat({ telefono, onVolver, onCambio, onGestionar }: { telefono: string;
               <span className="hidden sm:inline">{conAsistente ? 'Retirar asistente' : 'Reactivar asistente'}</span>
             </Button>
           )}
+          {!conv.es_propio && (
+            <Button
+              variant="ghost"
+              className={`${botonFantasma} h-8 px-2.5 text-xs ${conv.bloqueado ? 'border-warning/60 text-warning' : ''}`}
+              onClick={() => (conv.bloqueado ? void bloquear(false) : setConfirmarBloqueo(true))}
+              disabled={bloqueando}
+              title={conv.bloqueado ? 'Vuelve a atenderlo el asistente y a avisarte por Telegram' : 'Deja de contestarle y de avisarte; sus mensajes se siguen guardando'}
+            >
+              <BanIcon className="h-4 w-4 sm:mr-1.5" strokeWidth={1.6} aria-hidden="true" />
+              <span className="hidden sm:inline">{conv.bloqueado ? 'Desbloquear' : 'Bloquear'}</span>
+            </Button>
+          )}
           <Button variant="ghost" className={`${botonFantasma} h-8 px-2.5 text-xs 2xl:hidden ${ficha ? 'border-silver-deep text-white' : ''}`} onClick={() => setFicha((v) => !v)} aria-pressed={ficha}>
             Ficha
           </Button>
@@ -458,6 +489,26 @@ function Chat({ telefono, onVolver, onCambio, onGestionar }: { telefono: string;
       <div className={`${ficha ? 'block' : 'hidden'} min-h-0 overflow-y-auto 2xl:block`}>
         <PanelFicha conv={conv} onCambio={refrescar} />
       </div>
+
+      <Dialog open={confirmarBloqueo} onOpenChange={(o) => !o && setConfirmarBloqueo(false)}>
+        <DialogContent className="vidrio border-white/10 bg-graphite/90 sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Bloquear +{conv.telefono}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-silver">
+            El asistente deja de contestarle, no te llegan avisos por Telegram y no recibe mensajes de seguimiento. Sus mensajes se siguen
+            guardando en la bandeja y podés desbloquearlo cuando quieras. La persona no recibe ningún aviso del bloqueo.
+          </p>
+          <DialogFooter>
+            <Button className={`${botonPrincipal} h-9 px-4`} onClick={() => void bloquear(true)} disabled={bloqueando}>
+              {bloqueando ? 'Bloqueando…' : 'Bloquear'}
+            </Button>
+            <Button variant="ghost" className={`${botonFantasma} h-9 px-4`} onClick={() => setConfirmarBloqueo(false)} disabled={bloqueando}>
+              Cancelar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
