@@ -5,6 +5,7 @@ import { Input } from '@/componentes/ui/input';
 import { api, type ConfiguracionEstudio, type DatosEstudio } from '../api/configuracion';
 import { api as alertasApi, mensajeDeError } from '../api/alertas';
 import { api as portalApi, type EstadoPortal } from '../api/portal';
+import { api as mevApi, type DiagnosticoMev, type VeredictoMev } from '../api/mev';
 import { api as usuariosApi, ROLES_USUARIO, type RolUsuario, type UsuarioEstudio } from '../api/usuarios';
 import { sesionActual } from '../api/whoami';
 import { ErrorBanner } from '../componentes/ErrorBanner';
@@ -58,6 +59,7 @@ export function Configuracion() {
           <SeccionUsuarios />
           <SeccionWhatsApp cfg={cfg} recargar={recargar} />
           <SeccionPortal cfg={cfg} recargar={recargar} />
+          {cfg.puede_editar && <SeccionPruebaMev />}
         </div>
       )}
     </div>
@@ -648,6 +650,109 @@ function SeccionPortal({ cfg, recargar }: { cfg: ConfiguracionEstudio; recargar:
       )}
 
       <Mensaje texto={mensaje?.texto ?? null} tipo={mensaje?.tipo ?? 'ok'} />
+    </section>
+  );
+}
+
+const VEREDICTOS_MEV: Record<VeredictoMev, { texto: string; bueno: boolean }> = {
+  lee_la_causa: { texto: 'MEV dejó entrar desde el servidor y se pudo leer la causa. La conexión directa es viable.', bueno: true },
+  verificacion_humana: {
+    texto: 'MEV pidió la verificación de "persona humana". Desde el servidor no se puede resolver: la conexión directa no es viable por este camino.',
+    bueno: false,
+  },
+  bloqueado: { texto: 'MEV (o un filtro delante) bloqueó el pedido del servidor. La conexión directa no es viable por este camino.', bueno: false },
+  ingreso_rechazado: { texto: 'MEV no aceptó el ingreso: revisá usuario, clave y departamento. No es un bloqueo; probá de nuevo con los datos correctos.', bueno: false },
+  sin_respuesta: { texto: 'MEV no respondió a tiempo. Probá de nuevo en unos minutos.', bueno: false },
+  pagina_distinta: { texto: 'MEV respondió una página que el sistema no reconoce (cambió su formato o la causa no está disponible con esta cuenta).', bueno: false },
+};
+
+/** Diagnóstico temporal: ¿MEV deja entrar y leer una causa desde el servidor? No guarda la clave. */
+function SeccionPruebaMev() {
+  const [usuario, setUsuario] = useState('');
+  const [clave, setClave] = useState('');
+  const [depto, setDepto] = useState('LP');
+  const [causa, setCausa] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<DiagnosticoMev | null>(null);
+
+  async function probar(e: React.FormEvent) {
+    e.preventDefault();
+    setOcupado(true);
+    setError(null);
+    setResultado(null);
+    try {
+      setResultado(await mevApi.probar({ usuario: usuario.trim(), clave, depto: depto.trim().toUpperCase(), causa_url: causa.trim() }));
+    } catch (err) {
+      setError(mensajeDeError(err));
+    } finally {
+      // La clave no queda en pantalla ni se guarda.
+      setClave('');
+      setOcupado(false);
+    }
+  }
+
+  const veredicto = resultado ? VEREDICTOS_MEV[resultado.veredicto] : null;
+
+  return (
+    <section className="superficie p-6 sm:p-8" aria-labelledby="cfg-mev">
+      <Encabezado icono={KeyRoundIcon} titulo="Prueba de conexión con MEV" estado="Diagnóstico" activo={false} />
+      <h3 id="cfg-mev" className="sr-only">Prueba de conexión con MEV</h3>
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-silver-deep">
+        Comprueba si MEV deja entrar y leer una causa desde el servidor, sin tu navegador. Hace como máximo tres pedidos (pantalla de ingreso, ingreso y una causa),
+        no baja documentos, no guarda tu clave y, si MEV muestra la verificación de persona humana, se detiene. Usá una sola vez y con la clave correcta: varias
+        pruebas con una clave mala podrían bloquear tu cuenta de MEV.
+      </p>
+      <form onSubmit={(e) => void probar(e)} className="mt-5 flex max-w-md flex-col gap-3" autoComplete="off">
+        <div>
+          <label htmlFor="mev-usuario" className={etiquetaClases}>Usuario de MEV</label>
+          <Input id="mev-usuario" className={`${campoClases} mt-1`} value={usuario} onChange={(e) => setUsuario(e.target.value)} autoComplete="off" spellCheck={false} required />
+        </div>
+        <div>
+          <label htmlFor="mev-clave" className={etiquetaClases}>Clave de MEV</label>
+          <Input id="mev-clave" type="password" className={`${campoClases} mt-1`} value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="new-password" required />
+        </div>
+        <div>
+          <label htmlFor="mev-depto" className={etiquetaClases}>Departamento judicial (código, por ejemplo LP)</label>
+          <Input id="mev-depto" className={`${campoClases} mt-1`} value={depto} onChange={(e) => setDepto(e.target.value)} maxLength={4} required />
+        </div>
+        <div>
+          <label htmlFor="mev-causa" className={etiquetaClases}>Dirección de una causa tuya en MEV</label>
+          <Input
+            id="mev-causa"
+            className={`${campoClases} mt-1`}
+            value={causa}
+            onChange={(e) => setCausa(e.target.value)}
+            placeholder="https://mev.scba.gov.ar/procesales.asp?nidCausa=…"
+            spellCheck={false}
+            required
+          />
+        </div>
+        <div>
+          <Button type="submit" className={botonPrincipal} disabled={ocupado || usuario.trim() === '' || clave === '' || causa.trim() === ''}>
+            {ocupado ? 'Probando con MEV…' : 'Probar conexión'}
+          </Button>
+        </div>
+      </form>
+      {error && <Mensaje texto={error} tipo="error" />}
+      {resultado && veredicto && (
+        <div className="mt-5 max-w-2xl text-sm">
+          <Mensaje texto={veredicto.texto} tipo={veredicto.bueno ? 'ok' : 'error'} />
+          <ul className="mt-3 flex flex-col gap-1 text-xs text-text-gray-light">
+            {resultado.pasos.map((p) => (
+              <li key={p.paso}>
+                {p.paso === 'pagina_de_ingreso' ? 'Pantalla de ingreso' : p.paso === 'ingreso' ? 'Ingreso' : 'Causa'}: respuesta {p.estado_http ?? 'ninguna'}
+                {p.ruta_final ? `, página ${p.ruta_final}` : ''}
+                {p.verificacion_humana ? ', pidió verificación de persona humana' : ''}
+                {p.bloqueo_de_red ? ', bloqueo' : ''}
+                {p.nota ? `, ${p.nota}` : ''}
+              </li>
+            ))}
+            {resultado.movimientos !== null && <li>Movimientos leídos en la causa: {resultado.movimientos}</li>}
+            {resultado.departamentos.length > 0 && <li>Departamentos que ofrece MEV: {resultado.departamentos.join(', ')}</li>}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
