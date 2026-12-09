@@ -35,7 +35,9 @@ export function PropuestaPlazo({ novedad, propuesta, tareaId }: { novedad: Datos
 
   const dias = diasEntre(hoyEnArgentina(), propuesta.vencimiento);
   const habiles = propuesta.regimen === 'cpcc' ? 'hábiles' : 'corridos';
-  const supletorio = propuesta.origen === 'supletorio';
+  const aConfirmar = propuesta.origen === 'proveido_a_confirmar';
+  // Supletorio y "a confirmar" no se crean con un toque: se revisan primero en la calculadora.
+  const supletorio = propuesta.origen === 'supletorio' || aConfirmar;
   const yaTieneTarea = creada || Boolean(tareaId);
 
   async function crearTarea() {
@@ -68,7 +70,7 @@ export function PropuestaPlazo({ novedad, propuesta, tareaId }: { novedad: Datos
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="eyebrow">Plazo propuesto</p>
         <span className={`rounded-sm border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] ${supletorio ? 'border-warning/60 text-warning' : 'border-silver-deep/60 text-silver'}`}>
-          {supletorio ? 'Supletorio: verificalo' : 'Lo dice el proveído'}
+          {aConfirmar ? '¿Es tu plazo? Parece de otra parte' : supletorio ? 'Supletorio: verificalo' : 'Lo dice el proveído'}
         </span>
       </div>
 

@@ -156,7 +156,7 @@ export function Jurisprudencia() {
         {!buscando && pagina !== null && resultados.length > 0 && (
           <>
             <p className="mb-3 text-xs text-text-gray-light" aria-live="polite">
-              {pagina.total.toLocaleString('es-AR')} {pagina.total === 1 ? 'sumario' : 'sumarios'} para "{pagina.consulta}", los más recientes primero.
+              {pagina.total.toLocaleString('es-AR')} {pagina.total === 1 ? 'sumario' : 'sumarios'} para "{pagina.consulta}", ordenados por relevancia.
             </p>
             <ul className="flex flex-col gap-3">
               {resultados.map((r) => (
