@@ -13,6 +13,7 @@ import { pedirRenuncia, resumenRenuncia } from '../lib/renuncia';
 import { EnlaceCliente, SituacionExpediente } from '../componentes/SituacionExpediente';
 import { EstadoBadge } from '../componentes/EstadoBadge';
 import { InsigniaRol, SelectorRol } from '../componentes/RolProfesional';
+import { SelectorRolProcesal } from '../componentes/RolProcesal';
 import { VerificarPlazo } from '../componentes/VerificarPlazo';
 import { api as apiClientes, type Cliente } from '../api/cliente';
 import type { RolProfesional } from '../api/expedientes';
@@ -53,6 +54,8 @@ export function ExpedienteDetalle() {
   const [versionNotas, setVersionNotas] = useState(0);
   const [avisoRenuncia, setAvisoRenuncia] = useState<string | null>(null);
   const [procesandoRenuncia, setProcesandoRenuncia] = useState(false);
+  const [guardandoRol, setGuardandoRol] = useState(false);
+  const [errorRol, setErrorRol] = useState<string | null>(null);
   const [expediente, setExpediente] = useState<Expediente | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +112,20 @@ export function ExpedienteDetalle() {
     setActuaciones((actuales) =>
       actuales.map((a) => (a.id === actuacionId ? { ...a, notificado: 1, visible: 1 } : a))
     );
+  }
+
+  async function cambiarRolProcesal(rol: string) {
+    if (!id) return;
+    setGuardandoRol(true);
+    setErrorRol(null);
+    try {
+      const actualizado = await apiExpedientes.editarExpediente(id, { rol_procesal: rol });
+      setExpediente((e) => (e ? { ...e, rol_procesal: actualizado.rol_procesal ?? rol } : e));
+    } catch (e) {
+      setErrorRol(e instanceof Error ? e.message : 'No se pudo guardar el rol procesal.');
+    } finally {
+      setGuardandoRol(false);
+    }
   }
 
   async function renunciar() {
@@ -336,7 +353,12 @@ export function ExpedienteDetalle() {
               <Dato etiqueta="Fuero" valor={expediente.fuero} />
               <Dato etiqueta="Juzgado" valor={expediente.juzgado} />
               <Dato etiqueta="Departamento judicial" valor={expediente.departamento} />
-              <Dato etiqueta="Rol procesal" valor={expediente.rol_procesal} />
+              <div>
+                <div className="mb-1.5 text-xs text-text-gray-light">Rol procesal</div>
+                <SelectorRolProcesal valor={expediente.rol_procesal} onCambio={(rol) => void cambiarRolProcesal(rol)} deshabilitado={guardandoRol} compacto />
+                {!expediente.rol_procesal && <p className="mt-1.5 text-xs text-warning">Sin esto el sistema no puede decir de quién es cada plazo.</p>}
+                {errorRol && <p className="mt-1.5 text-xs text-warning">{errorRol}</p>}
+              </div>
               <Dato etiqueta="Inicio" valor={expediente.inicio} />
             </div>
             {expediente.notas && (

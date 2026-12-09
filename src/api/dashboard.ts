@@ -28,7 +28,7 @@ export const api = {
   obtenerDashboard: () => pedido<Dashboard>(`/dashboard?estudio_id=${ESTUDIO_ID}`),
 };
 
-export type ClaseItemDia = 'tarea' | 'audiencia' | 'plazo';
+export type ClaseItemDia = 'tarea' | 'audiencia' | 'plazo' | 'cumplimiento';
 
 /** Una cosa que el abogado tiene encima: tarea, audiencia o vencimiento de una actuación. */
 export interface ItemDia {
@@ -71,6 +71,8 @@ export interface AgendaDia {
   resumen: { vencidas: number; hoy: number; proximas: number; total: number };
   portal: AvisoPortal | null;
   calendario: AvisoCalendario | null;
+  /** Expedientes activos sin rol procesal (null si no falta ninguno). */
+  roles: { sin_rol_procesal: number } | null;
 }
 
 export const apiAgenda = {
