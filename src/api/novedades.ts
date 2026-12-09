@@ -100,8 +100,11 @@ export interface PropuestaPlazo {
   regimen: 'cpcc' | 'cpp';
   dias: number;
   vista: boolean;
-  /** 'proveido': los días los dice el texto. 'supletorio': corresponde el plazo del código y hay que verificarlo. */
-  origen: 'proveido' | 'supletorio';
+  /**
+   * 'proveido': los días los dice el texto. 'supletorio': corresponde el plazo del código y hay que verificarlo.
+   * 'proveido_a_confirmar': los días los dice el texto pero la carga parece de OTRA parte: no es un vencimiento propio hasta que se confirme.
+   */
+  origen: 'proveido' | 'supletorio' | 'proveido_a_confirmar';
   cita: string | null;
   fundamento: string;
   fecha_notificacion: string;

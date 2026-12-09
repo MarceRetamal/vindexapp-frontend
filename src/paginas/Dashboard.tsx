@@ -12,6 +12,7 @@ import { diasEntre, etiquetaDias, fechaLarga, fechaConDia, haceCuanto, hoyEnArge
 import { usePlazosSugeridos } from '../lib/usePlazosSugeridos';
 import { BloqueFecha } from '../componentes/BloqueFecha';
 import { EnlacePlazo } from '../componentes/EnlacePlazo';
+import { AvisosDelSistema } from '../componentes/AvisosDelSistema';
 import { ErrorBanner } from '../componentes/ErrorBanner';
 import { ListSkeleton } from '../componentes/ListSkeleton';
 import { PrimerosPasos } from '../componentes/PrimerosPasos';
@@ -86,6 +87,7 @@ export function Dashboard() {
         ] : null}
       />
 
+      {agenda && <AvisosDelSistema portal={agenda.portal} calendario={agenda.calendario} />}
       {error && <ErrorBanner message={`No se pudo cargar tu agenda: ${error}`} />}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -315,7 +317,7 @@ function LineaPlazo({ propuesta, novedad }: { propuesta: PropuestaPlazo; novedad
       to={enlaceDeRevision(propuesta, novedad)}
       className={`mt-2 flex items-center justify-between gap-3 rounded-sm border px-2.5 py-1.5 text-xs transition-colors hover:border-silver ${dias <= 0 ? 'border-warning/50 text-warning' : 'border-line text-silver'}`}
     >
-      <span className="min-w-0 truncate">Vence {fechaConDia(propuesta.vencimiento).replace(/\/\d{4}$/, '')}{propuesta.origen === 'supletorio' ? ' · a verificar' : ''}</span>
+      <span className="min-w-0 truncate">Vence {fechaConDia(propuesta.vencimiento).replace(/\/\d{4}$/, '')}{propuesta.origen === 'supletorio' ? ' · a verificar' : propuesta.origen === 'proveido_a_confirmar' ? ' · ¿es tuyo?' : ''}</span>
       <span className="shrink-0 font-bold">{etiquetaDias(dias)}</span>
     </Link>
   );

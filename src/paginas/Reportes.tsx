@@ -68,7 +68,7 @@ function SeccionExpedientes() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Desglose titulo="Por estado" items={(datos.porEstado ?? []).map((i) => ({ etiqueta: i.estado, valor: i.cantidad }))} />
             <Desglose titulo="Por fuero" items={(datos.porFuero ?? []).map((i) => ({ etiqueta: i.fuero, valor: i.cantidad }))} />
-            <Desglose titulo="Por departamento" items={(datos.porDepartamento ?? []).map((i) => ({ etiqueta: i.departamento, valor: i.cantidad }))} />
+            <Desglose titulo="Por localidad" items={(datos.porDepartamento ?? []).map((i) => ({ etiqueta: i.departamento, valor: i.cantidad }))} />
           </div>
 
           <div>

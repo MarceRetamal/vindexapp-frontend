@@ -50,10 +50,27 @@ export interface ItemDia {
   a_verificar: boolean;
 }
 
+/** Aviso de salud del portal: null cuando todo está bien. */
+interface AvisoPortal {
+  nivel: 'atencion' | 'falla';
+  motivo: string;
+  errores_consecutivos: number;
+  /** ms desde epoch de la última lectura buena, o null si nunca hubo. */
+  ultimo_ok: number | null;
+}
+
+/** Aviso de que el calendario judicial se acaba (45 días o menos) o no existe: null cuando hay margen. */
+interface AvisoCalendario {
+  verificado_hasta: string | null;
+  dias_restantes: number | null;
+}
+
 export interface AgendaDia {
   hoy: string;
   items: ItemDia[];
   resumen: { vencidas: number; hoy: number; proximas: number; total: number };
+  portal: AvisoPortal | null;
+  calendario: AvisoCalendario | null;
 }
 
 export const apiAgenda = {
