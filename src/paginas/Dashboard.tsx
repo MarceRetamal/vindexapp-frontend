@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { InsigniaRol } from '../componentes/RolProfesional';
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
-import { ArrowRightIcon, CalendarDaysIcon, CheckIcon, HourglassIcon, SquareCheckBigIcon, type LucideIcon } from 'lucide-react';
+import { ArrowRightIcon, CalendarDaysIcon, CheckIcon, EyeIcon, HourglassIcon, SquareCheckBigIcon, type LucideIcon } from 'lucide-react';
 import { api as apiDashboard, apiAgenda, type AgendaDia, type ClaseItemDia, type ItemDia } from '../api/dashboard';
 import { api as novedadesApi, type Novedad, type PropuestaPlazo } from '../api/novedades';
 import { enlaceDeRevision } from '../componentes/PropuestaPlazo';
@@ -19,6 +19,7 @@ import { PrimerosPasos } from '../componentes/PrimerosPasos';
 
 const ICONO_CLASE: Record<ClaseItemDia, { icono: LucideIcon; etiqueta: string }> = {
   plazo: { icono: HourglassIcon, etiqueta: 'Plazo' },
+  cumplimiento: { icono: EyeIcon, etiqueta: 'Controlar' },
   audiencia: { icono: CalendarDaysIcon, etiqueta: 'Audiencia' },
   tarea: { icono: SquareCheckBigIcon, etiqueta: 'Tarea' },
 };
@@ -87,7 +88,7 @@ export function Dashboard() {
         ] : null}
       />
 
-      {agenda && <AvisosDelSistema portal={agenda.portal} calendario={agenda.calendario} />}
+      {agenda && <AvisosDelSistema portal={agenda.portal} calendario={agenda.calendario} roles={agenda.roles} />}
       {error && <ErrorBanner message={`No se pudo cargar tu agenda: ${error}`} />}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -317,7 +318,7 @@ function LineaPlazo({ propuesta, novedad }: { propuesta: PropuestaPlazo; novedad
       to={enlaceDeRevision(propuesta, novedad)}
       className={`mt-2 flex items-center justify-between gap-3 rounded-sm border px-2.5 py-1.5 text-xs transition-colors hover:border-silver ${dias <= 0 ? 'border-warning/50 text-warning' : 'border-line text-silver'}`}
     >
-      <span className="min-w-0 truncate">Vence {fechaConDia(propuesta.vencimiento).replace(/\/\d{4}$/, '')}{propuesta.origen === 'supletorio' ? ' · a verificar' : propuesta.origen === 'proveido_a_confirmar' ? ' · ¿es tuyo?' : ''}</span>
+      <span className="min-w-0 truncate">Vence {fechaConDia(propuesta.vencimiento).replace(/\/\d{4}$/, '')}{propuesta.origen === 'supletorio' ? ' · a verificar' : propuesta.origen === 'proveido_a_confirmar' ? ' · ¿es tuyo?' : propuesta.origen === 'cumplimiento_ajeno' ? ' · lo debe cumplir la otra parte' : ''}</span>
       <span className="shrink-0 font-bold">{etiquetaDias(dias)}</span>
     </Link>
   );

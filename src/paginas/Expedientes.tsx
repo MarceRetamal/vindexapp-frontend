@@ -15,6 +15,7 @@ import { EstadoBadge } from '../componentes/EstadoBadge';
 import { MarcaPortal } from '../componentes/MarcaPortal';
 import { Chips } from '../componentes/BarraFiltros';
 import { InsigniaRol, SelectorRol } from '../componentes/RolProfesional';
+import { InsigniaSinRolProcesal, SelectorRolProcesal } from '../componentes/RolProcesal';
 import type { RolProfesional } from '../api/expedientes';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/componentes/ui/button';
@@ -25,6 +26,11 @@ const etiquetaClases = 'text-xs text-text-gray-light';
 
 type FiltroEstado = 'vigentes' | 'archivados' | 'todos';
 type FiltroRol = 'todos' | 'particular' | 'deas' | 'asesor_incapaces' | 'sin_rol' | 'sin_cliente';
+
+/** Sin rol procesal cargado (vacío o en blanco). */
+function sinRol(e: Expediente): boolean {
+  return (e.rol_procesal ?? '').trim() === '';
+}
 
 export function Expedientes() {
   const navegar = useNavigate();
@@ -37,7 +43,19 @@ export function Expedientes() {
   const [filtro, setFiltro] = useState<FiltroEstado>('vigentes');
   const [params, setParams] = useSearchParams();
   const filtroRol = (['particular', 'deas', 'asesor_incapaces', 'sin_rol', 'sin_cliente'].includes(params.get('rol') ?? '') ? params.get('rol') : 'todos') as FiltroRol;
-  const setFiltroRol = (v: FiltroRol) => setParams(v === 'todos' ? {} : { rol: v }, { replace: true });
+  const sinRolProcesal = params.get('sin_rol_procesal') === '1';
+  const setFiltroRol = (v: FiltroRol) => {
+    const nuevos = new URLSearchParams(params);
+    if (v === 'todos') nuevos.delete('rol');
+    else nuevos.set('rol', v);
+    setParams(nuevos, { replace: true });
+  };
+  const setSinRolProcesal = (v: boolean) => {
+    const nuevos = new URLSearchParams(params);
+    if (v) nuevos.set('sin_rol_procesal', '1');
+    else nuevos.delete('sin_rol_procesal');
+    setParams(nuevos, { replace: true });
+  };
 
   function cargar() {
     setCargando(true);
@@ -61,9 +79,10 @@ export function Expedientes() {
           (filtro === 'todos' || (filtro === 'archivados') === (e.estado === 'Archivado')) &&
           (filtroRol === 'todos' ||
             (filtroRol === 'sin_cliente' ? e.cliente_id === null : filtroRol === 'sin_rol' ? e.rol_profesional === null : e.rol_profesional === filtroRol)) &&
+          (!sinRolProcesal || sinRol(e)) &&
           coincide(busqueda, `${e.caratula} ${e.numero ?? ''} ${e.juzgado ?? ''} ${e.fuero ?? ''} ${e.cliente_apellido ?? ''} ${e.cliente_nombre ?? ''}`)
       ),
-    [expedientes, filtro, busqueda, filtroRol]
+    [expedientes, filtro, busqueda, filtroRol, sinRolProcesal]
   );
 
   return (
@@ -118,6 +137,17 @@ export function Expedientes() {
               { valor: 'sin_cliente', texto: 'Cliente por asignar', cantidad: vigentes.filter((e) => e.cliente_id === null).length },
             ]}
           />
+          <div className="mt-2">
+            <Chips
+              etiqueta="Rol procesal"
+              valor={sinRolProcesal ? 'sin' : 'todos'}
+              onCambio={(v) => setSinRolProcesal(v === 'sin')}
+              opciones={[
+                { valor: 'todos', texto: 'Todos' },
+                { valor: 'sin', texto: 'Sin rol procesal', cantidad: vigentes.filter(sinRol).length },
+              ]}
+            />
+          </div>
         </div>
       )}
 
@@ -137,7 +167,7 @@ export function Expedientes() {
       ) : (
         <div className="flex flex-col gap-2">
           {visibles.map((e) => (
-            <FilaExpediente key={e.id} expediente={e} onCambiado={cargar} />
+            <FilaExpediente key={e.id} expediente={e} onCambiado={cargar} pedirRolProcesal={sinRolProcesal} />
           ))}
         </div>
       )}
@@ -145,12 +175,25 @@ export function Expedientes() {
   );
 }
 
-function FilaExpediente({ expediente, onCambiado }: { expediente: Expediente; onCambiado: () => void }) {
+function FilaExpediente({ expediente, onCambiado, pedirRolProcesal }: { expediente: Expediente; onCambiado: () => void; pedirRolProcesal?: boolean }) {
   const [editando, setEditando] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const estaDeBaja = expediente.estado === 'Archivado';
+
+  async function guardarRolProcesal(rol: string) {
+    setProcesando(true);
+    setError(null);
+    try {
+      await api.editarExpediente(expediente.id, { rol_procesal: rol });
+      onCambiado();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo guardar el rol procesal.');
+    } finally {
+      setProcesando(false);
+    }
+  }
 
   async function darDeBaja() {
     const motivo = window.prompt('Motivo de la baja (opcional):');
@@ -241,10 +284,17 @@ function FilaExpediente({ expediente, onCambiado }: { expediente: Expediente; on
       >
         <div className="flex items-start gap-2">
           <InsigniaRol rol={expediente.rol_profesional} />
+          {sinRol(expediente) && <InsigniaSinRolProcesal />}
           <div className="line-clamp-2 text-[15px] font-bold leading-snug text-white">{expediente.caratula}</div>
         </div>
         <div className="mt-0.5 truncate text-xs text-text-gray-light">{detalle}</div>
         {expediente.juzgado && <div className="truncate text-xs text-silver-deep">{expediente.juzgado}</div>}
+        {pedirRolProcesal && sinRol(expediente) && (
+          <div className="mt-2">
+            <p className="mb-1 text-xs text-silver">¿De qué lado estás en esta causa?</p>
+            <SelectorRolProcesal valor={null} compacto onCambio={(rol) => void guardarRolProcesal(rol)} deshabilitado={procesando} />
+          </div>
+        )}
       </FilaLista>
 
       {error && <div className="pt-2 text-xs text-warning">{error}</div>}
@@ -276,6 +326,7 @@ function FormularioEditarExpediente({
   const [numero, setNumero] = useState(expediente.numero ?? '');
   const [fuero, setFuero] = useState(expediente.fuero ?? '');
   const [juzgado, setJuzgado] = useState(expediente.juzgado ?? '');
+  const [rolProcesal, setRolProcesal] = useState(expediente.rol_procesal ?? '');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -289,6 +340,7 @@ function FormularioEditarExpediente({
         numero: numero || undefined,
         fuero: fuero || undefined,
         juzgado: juzgado || undefined,
+        rol_procesal: rolProcesal || undefined,
       });
       onGuardado();
     } catch (err) {
@@ -318,6 +370,10 @@ function FormularioEditarExpediente({
       <div className="flex flex-col gap-1 sm:col-span-2">
         <label htmlFor={`editar-${expediente.id}-juzgado`} className={etiquetaClases}>Juzgado</label>
         <Input id={`editar-${expediente.id}-juzgado`} className={campoClases} value={juzgado} onChange={(e) => setJuzgado(e.target.value)} />
+      </div>
+      <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <span className={etiquetaClases}>De qué lado estás (rol procesal)</span>
+        <SelectorRolProcesal valor={rolProcesal || null} onCambio={setRolProcesal} />
       </div>
 
       {error && <div className="sm:col-span-2 text-warning text-sm">{error}</div>}
@@ -357,6 +413,7 @@ function FormularioNuevoExpediente({
   const [fuero, setFuero] = useState('');
   const [juzgado, setJuzgado] = useState('');
   const [rol, setRol] = useState<RolProfesional | null>(null);
+  const [rolProcesal, setRolProcesal] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -372,6 +429,7 @@ function FormularioNuevoExpediente({
         fuero: fuero || undefined,
         juzgado: juzgado || undefined,
         rol_profesional: rol,
+        rol_procesal: rolProcesal,
       });
       onCreado(creado.id);
     } catch (err) {
@@ -430,12 +488,18 @@ function FormularioNuevoExpediente({
         <SelectorRol valor={rol} onCambio={setRol} />
       </div>
 
+      <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <span className={etiquetaClases}>De qué lado estás (rol procesal) — obligatorio</span>
+        <SelectorRolProcesal valor={rolProcesal || null} onCambio={setRolProcesal} />
+        <span className="text-xs text-text-gray-light">Sin esto el sistema no puede decir si un plazo vence para vos o lo tiene que cumplir la otra parte.</span>
+      </div>
+
       {error && <div className="sm:col-span-2 text-warning text-sm">{error}</div>}
 
       <div className="sm:col-span-2">
         <Button
           type="submit"
-          disabled={enviando || clientes.length === 0}
+          disabled={enviando || clientes.length === 0 || rolProcesal === ''}
           className="rounded-sharp bg-gradient-to-br from-silver via-silver-deep to-silver text-structural-black font-bold hover:brightness-110 focus-visible:ring-2 focus-visible:ring-silver disabled:opacity-60"
         >
           {enviando ? 'Guardando…' : 'Guardar expediente'}

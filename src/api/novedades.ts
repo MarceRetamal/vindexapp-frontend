@@ -102,9 +102,10 @@ export interface PropuestaPlazo {
   vista: boolean;
   /**
    * 'proveido': los días los dice el texto. 'supletorio': corresponde el plazo del código y hay que verificarlo.
-   * 'proveido_a_confirmar': los días los dice el texto pero la carga parece de OTRA parte: no es un vencimiento propio hasta que se confirme.
+   * 'proveido_a_confirmar': los días los dice el texto pero no se sabe de quién es la carga (falta el rol procesal del expediente): no se crea solo.
+   * 'cumplimiento_ajeno': los días los dice el texto y la carga es de la parte CONTRARIA: no vence para vos, se controla.
    */
-  origen: 'proveido' | 'supletorio' | 'proveido_a_confirmar';
+  origen: 'proveido' | 'supletorio' | 'proveido_a_confirmar' | 'cumplimiento_ajeno';
   cita: string | null;
   fundamento: string;
   fecha_notificacion: string;
@@ -114,6 +115,8 @@ export interface PropuestaPlazo {
   normas: string[];
   supuestos: string[];
   advertencias: string[];
+  /** Rol procesal del expediente (texto libre) o null si no está cargado. */
+  rol_procesal: string | null;
 }
 
 export interface SugerenciaPlazo {
