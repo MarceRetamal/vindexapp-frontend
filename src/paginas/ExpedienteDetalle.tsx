@@ -870,14 +870,15 @@ function PanelRolYCliente({ expediente, onCambio }: { expediente: Expediente; on
   const [clienteElegido, setClienteElegido] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const sinCliente = expediente.cliente_id === null;
   const sinRol = expediente.rol_profesional === null;
+  // El asesor de incapaces representa al ministerio pupilar: no hay cliente ni defendido para vincular.
+  const requiereCliente = expediente.cliente_id === null && expediente.rol_profesional !== 'asesor_incapaces';
 
   useEffect(() => {
-    if (sinCliente) apiClientes.listarClientes().then(setClientes).catch(() => setClientes([]));
-  }, [sinCliente]);
+    if (requiereCliente) apiClientes.listarClientes().then(setClientes).catch(() => setClientes([]));
+  }, [requiereCliente]);
 
-  if (!sinCliente && !sinRol) {
+  if (!requiereCliente && !sinRol) {
     return (
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <span className="text-xs text-text-gray-light">Tu rol:</span>
@@ -908,10 +909,10 @@ function PanelRolYCliente({ expediente, onCambio }: { expediente: Expediente; on
           <SelectorRol valor={null} onCambio={(r) => void guardar({ rol_profesional: r })} deshabilitado={ocupado} />
         </div>
       )}
-      {sinCliente && (
+      {requiereCliente && (
         <div className="mt-4">
           <p className="mb-2 text-sm text-white">
-            {expediente.rol_profesional === 'deas' ? 'Asigná a la persona defendida' : expediente.rol_profesional === 'asesor_incapaces' ? 'Asigná a la persona representada' : 'Asigná el cliente'}
+            {expediente.rol_profesional === 'deas' ? 'Asigná a la persona defendida' : 'Asigná el cliente'}
           </p>
           <div className="flex flex-wrap gap-2">
             <select
