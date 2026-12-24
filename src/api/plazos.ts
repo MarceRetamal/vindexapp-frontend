@@ -2,7 +2,7 @@ import { pedido } from './http';
 
 export type Regimen = 'cpcc' | 'cpp';
 export type TipoInicio = 'notificacion' | 'ministerio_legis' | 'correo_electronico';
-export type TipoInhabil = 'feriado' | 'feria' | 'asueto' | 'suspension';
+export type TipoInhabil = 'feriado' | 'feria' | 'asueto' | 'suspension' | 'no_laborable';
 
 export interface PedidoPlazo {
   regimen: Regimen;
