@@ -90,6 +90,8 @@ export const api = {
       body: JSON.stringify({ verificada }),
     }),
 
+  noCorrePlazo: (id: string) => pedido<{ id: string; no_corre: boolean }>(`/tareas/${id}/no-corre`, { method: 'POST' }),
+
   eliminarTarea: (id: string) =>
     pedido<{ id: string }>(`/tareas/${id}`, {
       method: 'DELETE',

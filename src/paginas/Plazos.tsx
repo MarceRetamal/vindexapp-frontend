@@ -333,6 +333,7 @@ const TIPOS: { valor: TipoInhabil; etiqueta: string }[] = [
   { valor: 'feria', etiqueta: 'Feria judicial' },
   { valor: 'asueto', etiqueta: 'Asueto de la Suprema Corte' },
   { valor: 'suspension', etiqueta: 'Suspensión de términos' },
+  { valor: 'no_laborable', etiqueta: 'Día no laborable (turístico): se cuenta como hábil, con advertencia' },
 ];
 
 function SeccionCalendario({ calendario, onCambio }: { calendario: CalendarioJudicial | null; onCambio: () => void }) {

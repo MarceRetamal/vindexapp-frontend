@@ -354,10 +354,16 @@ export function ExpedienteDetalle() {
               <Dato etiqueta="Juzgado" valor={expediente.juzgado} />
               <Dato etiqueta="Departamento judicial" valor={expediente.departamento} />
               <div>
-                <div className="mb-1.5 text-xs text-text-gray-light">Rol procesal</div>
-                <SelectorRolProcesal valor={expediente.rol_procesal} onCambio={(rol) => void cambiarRolProcesal(rol)} deshabilitado={guardandoRol} compacto />
-                {!expediente.rol_procesal && <p className="mt-1.5 text-xs text-warning">Sin esto el sistema no puede decir de quién es cada plazo.</p>}
-                {errorRol && <p className="mt-1.5 text-xs text-warning">{errorRol}</p>}
+                {expediente.rol_profesional === 'asesor_incapaces' ? (
+                  <p className="text-sm text-white">Actuás como Asesor de incapaces ad hoc. Solo corre plazo cuando te corren vista.</p>
+                ) : (
+                  <>
+                    <div className="mb-1.5 text-xs text-text-gray-light">Rol procesal</div>
+                    <SelectorRolProcesal valor={expediente.rol_procesal} onCambio={(rol) => void cambiarRolProcesal(rol)} deshabilitado={guardandoRol} compacto />
+                    {!expediente.rol_procesal && <p className="mt-1.5 text-xs text-warning">Sin esto el sistema no puede decir de quién es cada plazo.</p>}
+                    {errorRol && <p className="mt-1.5 text-xs text-warning">{errorRol}</p>}
+                  </>
+                )}
               </div>
               <Dato etiqueta="Inicio" valor={expediente.inicio} />
             </div>

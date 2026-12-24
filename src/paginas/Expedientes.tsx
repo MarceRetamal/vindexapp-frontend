@@ -29,7 +29,7 @@ type FiltroRol = 'todos' | 'particular' | 'deas' | 'asesor_incapaces' | 'sin_rol
 
 /** Sin rol procesal cargado (vacío o en blanco). */
 function sinRol(e: Expediente): boolean {
-  return (e.rol_procesal ?? '').trim() === '';
+  return e.rol_profesional !== 'asesor_incapaces' && (e.rol_procesal ?? '').trim() === '';
 }
 
 export function Expedientes() {
@@ -429,7 +429,7 @@ function FormularioNuevoExpediente({
         fuero: fuero || undefined,
         juzgado: juzgado || undefined,
         rol_profesional: rol,
-        rol_procesal: rolProcesal,
+        rol_procesal: rol === 'asesor_incapaces' ? undefined : rolProcesal,
       });
       onCreado(creado.id);
     } catch (err) {
@@ -488,18 +488,18 @@ function FormularioNuevoExpediente({
         <SelectorRol valor={rol} onCambio={setRol} />
       </div>
 
-      <div className="flex flex-col gap-1.5 sm:col-span-2">
+      {rol !== 'asesor_incapaces' && <div className="flex flex-col gap-1.5 sm:col-span-2">
         <span className={etiquetaClases}>De qué lado estás (rol procesal) — obligatorio</span>
         <SelectorRolProcesal valor={rolProcesal || null} onCambio={setRolProcesal} />
         <span className="text-xs text-text-gray-light">Sin esto el sistema no puede decir si un plazo vence para vos o lo tiene que cumplir la otra parte.</span>
-      </div>
+      </div>}
 
       {error && <div className="sm:col-span-2 text-warning text-sm">{error}</div>}
 
       <div className="sm:col-span-2">
         <Button
           type="submit"
-          disabled={enviando || clientes.length === 0 || rolProcesal === ''}
+          disabled={enviando || clientes.length === 0 || (rol !== 'asesor_incapaces' && rolProcesal === '')}
           className="rounded-sharp bg-gradient-to-br from-silver via-silver-deep to-silver text-structural-black font-bold hover:brightness-110 focus-visible:ring-2 focus-visible:ring-silver disabled:opacity-60"
         >
           {enviando ? 'Guardando…' : 'Guardar expediente'}
