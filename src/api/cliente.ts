@@ -12,6 +12,8 @@ export interface Cliente {
   email: string | null;
   estado: 'Activo' | 'Potencial' | 'Inactivo';
   notas: string | null;
+  /** La API lo devuelve como 0 o 1. Solo con 1 salen los recordatorios por WhatsApp. */
+  acepta_whatsapp?: number | boolean;
   creado_en: number;
 }
 
@@ -26,6 +28,7 @@ export interface DatosCliente {
   email?: string;
   estado?: Cliente['estado'];
   notas?: string;
+  acepta_whatsapp?: boolean;
 }
 
 export interface CausaSugerida {

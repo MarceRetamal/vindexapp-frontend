@@ -23,6 +23,8 @@ export function ClienteDetalle() {
   const [cliente, setCliente] = useState<Cliente | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [guardandoAviso, setGuardandoAviso] = useState(false);
+  const [errorAviso, setErrorAviso] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -34,6 +36,17 @@ export function ClienteDetalle() {
       .catch((e: Error) => setError(e.message))
       .finally(() => setCargando(false));
   }, [id]);
+
+  function cambiarAceptaWhatsapp(acepta: boolean) {
+    if (!cliente) return;
+    setGuardandoAviso(true);
+    setErrorAviso(null);
+    api
+      .actualizarCliente(cliente.id, { acepta_whatsapp: acepta })
+      .then(setCliente)
+      .catch((e: Error) => setErrorAviso(`No se pudo guardar: ${e.message}`))
+      .finally(() => setGuardandoAviso(false));
+  }
 
   if (cargando) {
     return (
@@ -135,6 +148,25 @@ export function ClienteDetalle() {
                 <Dato etiqueta="Email" valor={cliente.email} />
               </div>
             )}
+            <div className="mt-4 pt-3 border-t border-line">
+              <label className="flex items-start gap-3 text-sm text-white">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  checked={Boolean(cliente.acepta_whatsapp)}
+                  disabled={guardandoAviso || !cliente.whatsapp}
+                  onChange={(e) => cambiarAceptaWhatsapp(e.target.checked)}
+                />
+                <span>
+                  Acepta recordatorios por WhatsApp
+                  <span className="mt-0.5 block text-xs text-text-gray-light">
+                    Marcalo solo si el cliente te lo confirmó. Recibe un aviso el día antes de cada audiencia con hora y de cada cuota que vence.
+                    {!cliente.whatsapp && ' Primero cargá su número de WhatsApp.'}
+                  </span>
+                </span>
+              </label>
+              {errorAviso && <p className="mt-2 text-xs text-red-400">{errorAviso}</p>}
+            </div>
             {cliente.notas && (
               <div className="mt-4 pt-3 border-t border-line">
                 <div className="text-xs text-text-gray-light mb-1">Notas</div>
