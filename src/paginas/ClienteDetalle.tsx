@@ -136,6 +136,29 @@ export function ClienteDetalle() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <section className="superficie p-5">
+            <h2 className="eyebrow mb-3 text-silver">Recordatorios por WhatsApp</h2>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-sm">
+                <p className="text-white">
+                  {cliente.acepta_whatsapp ? 'Activados: el cliente recibe un aviso el día antes de cada audiencia y de cada cuota que vence.' : 'Desactivados: este cliente no recibe avisos por WhatsApp.'}
+                </p>
+                <p className="mt-1 text-xs text-text-gray-light">
+                  {cliente.whatsapp ? 'Activalos solo si el cliente te lo confirmó.' : 'Primero cargá el número de WhatsApp del cliente.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={guardandoAviso || !cliente.whatsapp}
+                onClick={() => cambiarAceptaWhatsapp(!cliente.acepta_whatsapp)}
+                className="shrink-0 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {guardandoAviso ? 'Guardando…' : cliente.acepta_whatsapp ? 'Desactivar' : 'Activar recordatorios'}
+              </button>
+            </div>
+            {errorAviso && <p className="mt-2 text-xs text-red-400">{errorAviso}</p>}
+          </section>
+
+          <section className="superficie p-5">
             <h2 className="eyebrow mb-3 text-silver">Datos de contacto</h2>
             {sinDatos ? (
               <EmptyState message="Todavía no se cargaron datos de contacto para este cliente." />
@@ -148,25 +171,6 @@ export function ClienteDetalle() {
                 <Dato etiqueta="Email" valor={cliente.email} />
               </div>
             )}
-            <div className="mt-4 pt-3 border-t border-line">
-              <label className="flex items-start gap-3 text-sm text-white">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 h-4 w-4 shrink-0"
-                  checked={Boolean(cliente.acepta_whatsapp)}
-                  disabled={guardandoAviso || !cliente.whatsapp}
-                  onChange={(e) => cambiarAceptaWhatsapp(e.target.checked)}
-                />
-                <span>
-                  Acepta recordatorios por WhatsApp
-                  <span className="mt-0.5 block text-xs text-text-gray-light">
-                    Marcalo solo si el cliente te lo confirmó. Recibe un aviso el día antes de cada audiencia con hora y de cada cuota que vence.
-                    {!cliente.whatsapp && ' Primero cargá su número de WhatsApp.'}
-                  </span>
-                </span>
-              </label>
-              {errorAviso && <p className="mt-2 text-xs text-red-400">{errorAviso}</p>}
-            </div>
             {cliente.notas && (
               <div className="mt-4 pt-3 border-t border-line">
                 <div className="text-xs text-text-gray-light mb-1">Notas</div>
