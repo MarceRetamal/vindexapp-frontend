@@ -518,7 +518,7 @@ function FormularioNuevoExpediente({
       <div className="sm:col-span-2">
         <Button
           type="submit"
-          disabled={enviando || clientes.length === 0 || (rol !== 'asesor_incapaces' && rolProcesal === '')}
+          disabled={enviando || (rol !== 'asesor_incapaces' && (clientes.length === 0 || rolProcesal === ''))}
           className="rounded-sharp bg-gradient-to-br from-silver via-silver-deep to-silver text-structural-black font-bold hover:brightness-110 focus-visible:ring-2 focus-visible:ring-silver disabled:opacity-60"
         >
           {enviando ? 'Guardando…' : 'Guardar expediente'}

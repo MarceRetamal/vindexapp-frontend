@@ -216,6 +216,8 @@ export function ExpedienteDetalle() {
           <p className="mt-3 text-sm text-silver">
             {expediente.cliente_id ? (
               <EnlaceCliente clienteId={expediente.cliente_id} nombre={`${expediente.cliente_apellido ?? ''}, ${expediente.cliente_nombre ?? ''}`} />
+            ) : expediente.rol_profesional === 'asesor_incapaces' ? (
+              'Asesoría de incapaces (ministerio pupilar)'
             ) : (
               <span className="text-warning">Cliente por asignar</span>
             )}
