@@ -50,7 +50,7 @@ export const api = {
     pedido<Expediente>(`/expedientes/${id}?estudio_id=${ESTUDIO_ID}`),
 
   crearExpediente: (datos: {
-    cliente_id: string;
+    cliente_id?: string;
     caratula: string;
     numero?: string;
     fuero?: string;
