@@ -78,7 +78,11 @@ export function Expedientes() {
         (e) =>
           (filtro === 'todos' || (filtro === 'archivados') === (e.estado === 'Archivado')) &&
           (filtroRol === 'todos' ||
-            (filtroRol === 'sin_cliente' ? e.cliente_id === null : filtroRol === 'sin_rol' ? e.rol_profesional === null : e.rol_profesional === filtroRol)) &&
+            (filtroRol === 'sin_cliente'
+              ? e.cliente_id === null && e.rol_profesional !== 'asesor_incapaces'
+              : filtroRol === 'sin_rol'
+                ? e.rol_profesional === null
+                : e.rol_profesional === filtroRol)) &&
           (!sinRolProcesal || sinRol(e)) &&
           coincide(busqueda, `${e.caratula} ${e.numero ?? ''} ${e.juzgado ?? ''} ${e.fuero ?? ''} ${e.cliente_apellido ?? ''} ${e.cliente_nombre ?? ''}`)
       ),
@@ -134,7 +138,7 @@ export function Expedientes() {
               { valor: 'deas', texto: 'DEAS', cantidad: vigentes.filter((e) => e.rol_profesional === 'deas').length },
               { valor: 'asesor_incapaces', texto: 'Asesor de incapaces', cantidad: vigentes.filter((e) => e.rol_profesional === 'asesor_incapaces').length },
               { valor: 'sin_rol', texto: 'Sin rol', cantidad: vigentes.filter((e) => e.rol_profesional === null).length },
-              { valor: 'sin_cliente', texto: 'Cliente por asignar', cantidad: vigentes.filter((e) => e.cliente_id === null).length },
+              { valor: 'sin_cliente', texto: 'Cliente por asignar', cantidad: vigentes.filter((e) => e.cliente_id === null && e.rol_profesional !== 'asesor_incapaces').length },
             ]}
           />
           <div className="mt-2">
@@ -236,7 +240,15 @@ function FilaExpediente({ expediente, onCambiado, pedirRolProcesal }: { expedien
     }
   }
 
-  const detalle = [expediente.cliente_id ? `${expediente.cliente_apellido ?? ''}, ${expediente.cliente_nombre ?? ''}` : 'Cliente por asignar', expediente.numero ? `N° ${expediente.numero}` : null, expediente.fuero].filter(Boolean).join(' · ');
+  const detalle = [
+    expediente.cliente_id
+      ? `${expediente.cliente_apellido ?? ''}, ${expediente.cliente_nombre ?? ''}`
+      : expediente.rol_profesional === 'asesor_incapaces'
+        ? 'Asesoría de incapaces (ministerio pupilar)'
+        : 'Cliente por asignar',
+    expediente.numero ? `N° ${expediente.numero}` : null,
+    expediente.fuero,
+  ].filter(Boolean).join(' · ');
 
   return (
     <div>
@@ -423,7 +435,7 @@ function FormularioNuevoExpediente({
     setError(null);
     try {
       const creado = await api.crearExpediente({
-        cliente_id: clienteId,
+        cliente_id: rol === 'asesor_incapaces' ? undefined : clienteId,
         caratula,
         numero: numero || undefined,
         fuero: fuero || undefined,
@@ -444,29 +456,36 @@ function FormularioNuevoExpediente({
       onSubmit={enviar}
       className="superficie p-5 mb-6 grid grid-cols-1 sm:grid-cols-2 gap-3"
     >
-      {clientes.length === 0 && (
+      {clientes.length === 0 && rol !== 'asesor_incapaces' && (
         <div className="sm:col-span-2">
           <ErrorBanner message="Todavía no hay clientes cargados. Creá uno primero en la sección Clientes." />
         </div>
       )}
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="nuevo-expediente-cliente" className={etiquetaClases}>Cliente</label>
-        <select
-          id="nuevo-expediente-cliente"
-          value={clienteId}
-          onChange={(e) => setClienteId(e.target.value)}
-          required
-          className={`${campoClases} block w-full h-8 px-2.5 text-sm text-white outline-none border`}
-        >
-          <option value="" disabled>Elegí un cliente</option>
-          {clientes.map((c) => (
-            <option key={c.id} value={c.id} className="bg-graphite text-white">
-              {c.apellido}, {c.nombre}
-            </option>
-          ))}
-        </select>
-      </div>
+      {rol === 'asesor_incapaces' ? (
+        <div className="flex flex-col gap-1">
+          <span className={etiquetaClases}>Cliente</span>
+          <p className="h-8 flex items-center text-sm text-text-gray-light">No aplica: es representación del ministerio pupilar, sin cliente.</p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <label htmlFor="nuevo-expediente-cliente" className={etiquetaClases}>Cliente</label>
+          <select
+            id="nuevo-expediente-cliente"
+            value={clienteId}
+            onChange={(e) => setClienteId(e.target.value)}
+            required
+            className={`${campoClases} block w-full h-8 px-2.5 text-sm text-white outline-none border`}
+          >
+            <option value="" disabled>Elegí un cliente</option>
+            {clientes.map((c) => (
+              <option key={c.id} value={c.id} className="bg-graphite text-white">
+                {c.apellido}, {c.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="flex flex-col gap-1">
         <label htmlFor="nuevo-expediente-caratula" className={etiquetaClases}>Carátula</label>
         <Input id="nuevo-expediente-caratula" className={campoClases} value={caratula} onChange={(e) => setCaratula(e.target.value)} required />
