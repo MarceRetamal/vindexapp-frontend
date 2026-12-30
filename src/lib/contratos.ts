@@ -93,6 +93,6 @@ export function datosIniciales(info: InfoTipo): DatosContrato {
   return {
     lugar: 'La Plata', fecha: hoyEnArgentina(), clientes: [personaVacia()], profesionales: [profesionalVacio()], obligados_solidarios: [],
     departamento_judicial: 'La Plata', competencia: '', causas: [], objeto: '', honorarios: honorariosIniciales(info),
-    clausulas: { autoriza_retencion: true, registro_colegio: true, reconocimiento_firmas: true, datos_personales: true, notificaciones_email: true, notificaciones_whatsapp: false, adicionales: [] },
+    clausulas: { autoriza_retencion: true, registro_colegio: true, reconocimiento_firmas: true, datos_personales: true, notificaciones_email: true, notificaciones_whatsapp: false, costo_cobro: info.modalidades[0] !== 'porcentaje', adicionales: [] },
   };
 }

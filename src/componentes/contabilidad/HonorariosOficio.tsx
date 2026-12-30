@@ -10,6 +10,7 @@ import { ErrorBanner } from '../ErrorBanner';
 import { ListSkeleton } from '../ListSkeleton';
 import { Elegir, Monto, Seccion, Texto, botonPrincipal, botonSecundario } from '../contratos/campos';
 import { BotonAnular } from './BotonAnular';
+import { Botones, useEnvio } from './envio';
 
 const ROLES = { deas: 'DEAS', asesor_incapaces: 'Asesor de incapaces' } as const;
 const PASO: Record<HonorarioOficio['estado'], string> = { regulada: 'Regulada', firme: 'Firme', fondos_pedidos: 'Fondos pedidos', cobrada: 'Cobrada', anulada: 'Anulada' };
@@ -221,34 +222,4 @@ function FormCobro({ h, onGuardado, onCerrar }: { h: HonorarioOficio; onGuardado
       <Botones ocupado={ocupado} deshabilitado={monto <= 0 || fecha === ''} onGuardar={() => void enviar(() => api.cobrarOficio(h.id, { fecha, monto, retenciones, medio, comprobante: comprobante.trim() || undefined }))} onCerrar={onCerrar} />
     </Seccion>
   );
-}
-
-function Botones({ ocupado, deshabilitado, onGuardar, onCerrar }: { ocupado: boolean; deshabilitado: boolean; onGuardar: () => void; onCerrar: () => void }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" className={`${botonPrincipal} h-9`} disabled={ocupado || deshabilitado} onClick={onGuardar}>
-        {ocupado ? 'Guardando…' : 'Guardar'}
-      </Button>
-      <Button type="button" variant="ghost" className={`${botonSecundario} h-9`} disabled={ocupado} onClick={onCerrar}>
-        Cancelar
-      </Button>
-    </div>
-  );
-}
-
-function useEnvio(alTerminar: () => void) {
-  const [error, setError] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
-  async function enviar(accion: () => Promise<unknown>) {
-    setOcupado(true);
-    setError(null);
-    try {
-      await accion();
-      alTerminar();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo guardar.');
-      setOcupado(false);
-    }
-  }
-  return { error, setError, ocupado, enviar };
 }

@@ -5,7 +5,7 @@ import { ErrorBanner } from '../ErrorBanner';
 import { Texto, botonPrincipal, botonSecundario } from '../contratos/campos';
 
 /** Anular pide el motivo: lo anulado no se borra, queda a la vista con la explicación. */
-export function BotonAnular({ descripcion, anular, alAnular }: { descripcion: string; anular: (motivo: string) => Promise<unknown>; alAnular: () => void }) {
+export function BotonAnular({ descripcion, explicacion = 'Deja de sumar, pero sigue en el libro con el motivo. Si el dato estaba mal, anulalo y cargalo de nuevo.', anular, alAnular }: { descripcion: string; explicacion?: string; anular: (motivo: string) => Promise<unknown>; alAnular: () => void }) {
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -36,7 +36,7 @@ export function BotonAnular({ descripcion, anular, alAnular }: { descripcion: st
           <DialogHeader>
             <DialogTitle className="text-white">Anular {descripcion}</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-silver">Deja de sumar, pero sigue en el libro con el motivo. Si el dato estaba mal, anulalo y cargalo de nuevo.</p>
+          <p className="text-sm text-silver">{explicacion}</p>
           {error && <ErrorBanner message={error} />}
           <Texto etiqueta="Motivo" valor={motivo} onCambio={setMotivo} placeholder="Ej.: importe equivocado" />
           <DialogFooter className="border-line bg-transparent">

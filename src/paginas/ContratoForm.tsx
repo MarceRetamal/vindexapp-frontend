@@ -352,6 +352,7 @@ export function ContratoForm() {
             <Casilla valor={datos.clausulas.datos_personales} onCambio={(v) => cambiarClausulas({ datos_personales: v })}>Secreto profesional y consentimiento para el tratamiento de datos personales (Ley 25.326)</Casilla>
             <Casilla valor={datos.clausulas.notificaciones_email} onCambio={(v) => cambiarClausulas({ notificaciones_email: v })}>El correo electrónico es domicilio válido para notificaciones</Casilla>
             <Casilla valor={datos.clausulas.notificaciones_whatsapp} onCambio={(v) => cambiarClausulas({ notificaciones_whatsapp: v })}>Comunicaciones operativas por WhatsApp (no reemplaza notificaciones fehacientes)</Casilla>
+            <Casilla valor={datos.clausulas.costo_cobro} onCambio={(v) => cambiarClausulas({ costo_cobro: v })} ayuda="Es la comisión de la plataforma de pagos más su IVA. Se suma igual para todos los medios y se muestra aparte en el cupón. Los cupones por transferencia no la cobran.">El cliente paga el costo de cobro de los cupones</Casilla>
 
             <div className="border-t border-line pt-4">
               <h3 className="mb-2 text-sm font-bold text-white">Obligados solidarios (garantes o fiadores)</h3>

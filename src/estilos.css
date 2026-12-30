@@ -408,3 +408,22 @@ input, select, textarea { font-family: inherit; font-size: 14px; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .vx-vidrio { background: rgb(21 24 30 / 0.92); }
 }
+
+/* Imprimir una hoja (cupón): solo la hoja, sin el menú ni los botones del panel. */
+@media print {
+  html, body, #root {
+    height: auto;
+    background: #fff;
+  }
+  body:has(.hoja-imprimible) * {
+    visibility: hidden;
+  }
+  body .hoja-imprimible, body .hoja-imprimible * {
+    visibility: visible;
+  }
+  .hoja-imprimible {
+    position: absolute;
+    inset: 0 0 auto 0;
+    padding: 0;
+  }
+}

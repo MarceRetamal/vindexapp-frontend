@@ -18,6 +18,7 @@ import { WhatsApp } from './paginas/WhatsApp';
 import { Asistente } from './paginas/Asistente';
 import { Contratos } from './paginas/Contratos';
 import { Contabilidad } from './paginas/Contabilidad';
+import { CuponHoja } from './paginas/CuponHoja';
 import { ContratoForm } from './paginas/ContratoForm';
 import { ContratoDetalle } from './paginas/ContratoDetalle';
 
@@ -43,6 +44,7 @@ export const router = createBrowserRouter([
       { path: 'whatsapp', element: <WhatsApp /> },
       { path: 'asistente', element: <Asistente /> },
       { path: 'contabilidad', element: <Contabilidad /> },
+      { path: 'contabilidad/cupones/:id', element: <CuponHoja /> },
       { path: 'contratos', element: <Contratos /> },
       { path: 'contratos/nuevo', element: <ContratoForm /> },
       { path: 'contratos/:id', element: <ContratoDetalle /> },

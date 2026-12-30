@@ -13,16 +13,18 @@ import { EmptyState } from '../componentes/EmptyState';
 import { ErrorBanner } from '../componentes/ErrorBanner';
 import { ListSkeleton } from '../componentes/ListSkeleton';
 import { PageHeader } from '../componentes/PageHeader';
+import { Cupones } from '../componentes/contabilidad/Cupones';
 import { FormMovimiento } from '../componentes/contabilidad/FormMovimiento';
 import { GastosMensuales } from '../componentes/contabilidad/GastosMensuales';
 import { HonorariosOficio } from '../componentes/contabilidad/HonorariosOficio';
 import { ListaRenglones } from '../componentes/contabilidad/ListaRenglones';
 import { Monto, botonPrincipal } from '../componentes/contratos/campos';
 
-type Pestana = 'libro' | 'clientes' | 'oficio' | 'mensuales';
+type Pestana = 'libro' | 'clientes' | 'cupones' | 'oficio' | 'mensuales';
 const PESTANAS: { valor: Pestana; texto: string }[] = [
   { valor: 'libro', texto: 'Libro' },
   { valor: 'clientes', texto: 'Clientes' },
+  { valor: 'cupones', texto: 'Cupones' },
   { valor: 'oficio', texto: 'De oficio' },
   { valor: 'mensuales', texto: 'Gastos mensuales' },
 ];
@@ -127,6 +129,7 @@ export function Contabilidad() {
           <ListaRenglones renglones={alDia.renglones} alCambiar={() => void cargar()} />
         ))}
       {pestana === 'clientes' && <Cuentas key={version} />}
+      {pestana === 'cupones' && <Cupones alCambiar={() => void cargar()} />}
       {pestana === 'oficio' && <HonorariosOficio alCambiar={() => void cargar()} />}
       {pestana === 'mensuales' && <GastosMensuales alCambiar={() => void cargar()} />}
     </div>
