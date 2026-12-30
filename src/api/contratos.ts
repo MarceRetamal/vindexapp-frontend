@@ -206,6 +206,9 @@ export interface ContratoDetalle extends Omit<ContratoResumen, 'cobranza'> {
   validacion: Validacion;
   ejecucion_detalle: string | null;
   registro_colegio: string | null;
+  /** El cliente aceptó el costo de cobro después de firmar. Si el contrato trae la cláusula, no hace falta. */
+  costo_cobro_aceptado_en: string | null;
+  costo_cobro_constancia: string | null;
   cierre_fecha: string | null;
 }
 
@@ -234,6 +237,7 @@ export const api = {
   cargarResultado: (id: string, resultado_monto: number) => pedido<{ honorarios: number }>(`${ruta(id)}/resultado`, patch({ resultado_monto })),
   intimar: (id: string) => pedido<{ intimado_en: string }>(`${ruta(id)}/intimar`, post({})),
   ejecucion: (id: string, desde: string | null, detalle?: string) => pedido<{ id: string }>(`${ruta(id)}/ejecucion`, patch({ desde, detalle })),
+  aceptarCosto: (id: string, d: { aceptado_en: string | null; constancia?: string }) => pedido<{ id: string }>(`${ruta(id)}/costo-cobro`, patch(d)),
   registro: (id: string, registro_colegio: string) => pedido<{ id: string }>(`${ruta(id)}/registro`, patch({ registro_colegio })),
   descargarContrato: (id: string, numero: string) => descargarArchivo(`${ruta(id)}/documento`, `Contrato-${numero}.docx`),
   descargarIntimacion: (id: string, numero: string, plazo = 10) => descargarArchivo(`${ruta(id)}/intimacion?plazo=${String(plazo)}`, `Intimacion-${numero}.docx`),

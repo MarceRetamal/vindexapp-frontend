@@ -5,7 +5,7 @@ export type Clase = 'honorario' | 'otro_ingreso' | 'gasto_estudio' | 'gasto_clie
 export type PorMoneda<T> = Partial<Record<Moneda, T>>;
 
 export interface Renglon {
-  origen: 'contrato' | 'movimiento' | 'oficio';
+  origen: 'contrato' | 'movimiento' | 'oficio' | 'cupon';
   id: string;
   fecha: string;
   tipo: 'ingreso' | 'egreso';

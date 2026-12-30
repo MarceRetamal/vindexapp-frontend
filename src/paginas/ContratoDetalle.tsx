@@ -14,7 +14,7 @@ import { BotonAnular } from '../componentes/contabilidad/BotonAnular';
 import { BotonEliminar } from '../componentes/BotonEliminar';
 import { Monto, Texto, Elegir, Seccion, botonPrincipal, botonSecundario } from '../componentes/contratos/campos';
 
-type Panel = 'cupon' | 'pago' | 'cargo' | 'resultado' | 'ejecucion' | 'cerrar' | 'registro' | 'intimar' | null;
+type Panel = 'cupon' | 'pago' | 'cargo' | 'resultado' | 'ejecucion' | 'cerrar' | 'registro' | 'costo' | 'intimar' | null;
 const COLORES: Record<string, 'success' | 'warning' | 'neutral'> = { Cobrado: 'success', 'Para intimar': 'warning', 'En ejecución': 'warning' };
 const MOTIVOS = [
   { valor: 'cumplido', texto: 'Cumplido: terminó la gestión y está todo cobrado' },
@@ -121,6 +121,7 @@ export function ContratoDetalle() {
             {c.cobranza.vencido > 0 && <Button variant="ghost" className={`${botonSecundario} h-9 border-warning text-warning`} onClick={() => setPanel(panel === 'intimar' ? null : 'intimar')}>Intimar el pago</Button>}
             {c.cobranza.saldo > 0 && <Button variant="ghost" className={`${botonSecundario} h-9`} onClick={() => setPanel(panel === 'ejecucion' ? null : 'ejecucion')}>{c.ejecucion_desde ? 'Editar la ejecución' : 'Pasar a ejecución'}</Button>}
             <Button variant="ghost" className={`${botonSecundario} h-9`} onClick={() => setPanel(panel === 'registro' ? null : 'registro')}>Registro en el Colegio</Button>
+            {!d.clausulas.costo_cobro && <Button variant="ghost" className={`${botonSecundario} h-9`} onClick={() => setPanel(panel === 'costo' ? null : 'costo')}>Costo de cobro</Button>}
             <Button variant="ghost" className={`${botonSecundario} h-9`} onClick={() => setPanel(panel === 'cerrar' ? null : 'cerrar')}>Cerrar el contrato</Button>
           </>
         )}
@@ -145,6 +146,7 @@ export function ContratoDetalle() {
       )}
       {panel === 'ejecucion' && <FormEjecucion actual={c.ejecucion_desde} detalle={c.ejecucion_detalle} ocupado={ocupado} onGuardar={(desde, det) => hacer(() => api.ejecucion(c.id, desde, det), desde ? 'Contrato en ejecución.' : 'Se quitó la ejecución.')} />}
       {panel === 'registro' && <FormRegistro actual={c.registro_colegio} ocupado={ocupado} onGuardar={(t) => hacer(() => api.registro(c.id, t), 'Registro anotado.')} />}
+      {panel === 'costo' && <FormCosto actual={c.costo_cobro_aceptado_en} constancia={c.costo_cobro_constancia} ocupado={ocupado} onGuardar={(x) => hacer(() => api.aceptarCosto(c.id, x), x.aceptado_en ? 'Aceptación anotada: los próximos cupones suman el costo de cobro.' : 'Se quitó la aceptación.')} />}
       {panel === 'cerrar' && <FormCerrar moneda={c.moneda} ocupado={ocupado} saldo={c.cobranza.saldo} onGuardar={(m) => hacer(() => api.cerrar(c.id, m), 'Contrato cerrado.')} />}
 
       {c.validacion.errores.length > 0 && c.estado === 'borrador' && (
@@ -213,6 +215,7 @@ export function ContratoDetalle() {
           {d.causas.length > 0 && <Dato etiqueta="Causas" valor={d.causas.map((x) => x.caratula || x.descripcion).join(' · ')} />}
           {d.objeto && <Dato etiqueta="Objeto" valor={d.objeto} />}
           <Dato etiqueta="Honorarios" valor={textoHonorarios(d.honorarios)} />
+          {c.costo_cobro_aceptado_en && <Dato etiqueta="Costo de cobro" valor={`Aceptado el ${fechaLarga(c.costo_cobro_aceptado_en)} · ${c.costo_cobro_constancia ?? ''}`} />}
           {c.registro_colegio && <Dato etiqueta="Registro en el Colegio" valor={c.registro_colegio} />}
           {c.ejecucion_desde && <Dato etiqueta="Juicio de honorarios" valor={`Desde el ${fechaLarga(c.ejecucion_desde)}${c.ejecucion_detalle ? ` · ${c.ejecucion_detalle}` : ''}`} />}
           {c.intimado_en && <Dato etiqueta="Última intimación" valor={fechaLarga(c.intimado_en)} />}
@@ -333,6 +336,23 @@ function FormEjecucion({ actual, detalle, ocupado, onGuardar }: { actual: string
           <Texto etiqueta="Expediente y juzgado" valor={det} onCambio={setDet} placeholder="Ej.: Expte. 55/26, Juzgado Civil y Comercial 2" />
           <Button className={`${botonPrincipal} h-9`} disabled={ocupado} onClick={() => onGuardar(desde, det || undefined)}>Guardar</Button>
           {actual && <Button variant="ghost" className={`${botonSecundario} h-9`} disabled={ocupado} onClick={() => onGuardar(null)}>Quitar la ejecución</Button>}
+        </Barra>
+      </Seccion>
+    </div>
+  );
+}
+
+function FormCosto({ actual, constancia, ocupado, onGuardar }: { actual: string | null; constancia: string | null; ocupado: boolean; onGuardar: (d: { aceptado_en: string | null; constancia?: string }) => void }) {
+  const [fecha, setFecha] = useState(actual ?? hoyEnArgentina());
+  const [texto, setTexto] = useState(constancia ?? '');
+  return (
+    <div className="mb-6">
+      <Seccion titulo="Costo de cobro" descripcion="El contrato se firmó sin esa cláusula, así que hoy la comisión de Mercado Pago la paga el estudio. Si el cliente aceptó por escrito hacerse cargo, anotalo acá y guardá la constancia. No cambia el contrato ni los cupones ya emitidos.">
+        <Barra>
+          <Texto etiqueta="Fecha en que aceptó" tipo="date" valor={fecha} onCambio={setFecha} />
+          <Texto etiqueta="Cómo lo aceptó" valor={texto} onCambio={setTexto} placeholder="Ej.: nota firmada, mensaje de WhatsApp" />
+          <Button className={`${botonPrincipal} h-9`} disabled={ocupado || fecha === '' || texto.trim().length < 3} onClick={() => onGuardar({ aceptado_en: fecha, constancia: texto })}>Guardar</Button>
+          {actual && <Button variant="ghost" className={`${botonSecundario} h-9`} disabled={ocupado} onClick={() => onGuardar({ aceptado_en: null })}>Quitar</Button>}
         </Barra>
       </Seccion>
     </div>

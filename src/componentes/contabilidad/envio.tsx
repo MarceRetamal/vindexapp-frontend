@@ -30,5 +30,5 @@ export function useEnvio(alTerminar: () => void) {
       setOcupado(false);
     }
   }
-  return { error, setError, ocupado, enviar };
+  return { error, setError, ocupado, setOcupado, enviar };
 }
