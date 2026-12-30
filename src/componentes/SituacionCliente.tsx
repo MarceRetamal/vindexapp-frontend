@@ -72,7 +72,7 @@ export function SituacionCliente({ clienteId }: { clienteId: string }) {
       </div>
 
       <div className="superficie p-5">
-        <p className="eyebrow">Honorarios</p>
+        <p className="eyebrow">Presupuestos</p>
         {presupuestos === null ? (
           <p className="mt-3 text-sm text-text-gray-light">Sin datos.</p>
         ) : presupuestos.length === 0 ? (

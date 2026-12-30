@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronDownIcon, PlusIcon } from 'lucide-react';
 import { api, type ContratoResumen, type Etiqueta, type InfoTipo, type ResumenTableros } from '../api/contratos';
-import { ETIQUETA_TEXTO, TABLEROS, pesos } from '../lib/contratos';
+import { ETIQUETA_TEXTO, TABLEROS, importe, pesos } from '../lib/contratos';
 import { EmptyState } from '../componentes/EmptyState';
 import { ErrorBanner } from '../componentes/ErrorBanner';
 import { ListSkeleton } from '../componentes/ListSkeleton';
@@ -84,7 +84,7 @@ export function Contratos() {
                     <span className="eyebrow block">{t.titulo}</span>
                     <span className={`mt-2 block text-[26px] font-light leading-none tabular-nums ${t.tono === 'alerta' && dato.cantidad > 0 ? 'text-warning' : t.tono === 'ok' ? 'text-success' : 'text-white'}`}>{dato.cantidad}</span>
                     <span className="mt-2 block text-xs text-text-gray-light">
-                      {monto !== null ? `${pesos(monto)} · ` : ''}
+                      {monto !== null ? `${[pesos(monto), ...(['USD', 'JUS'] as const).flatMap((m) => (dato.otras[m] ? [importe(dato.otras[m], m)] : []))].join(' + ')} · ` : ''}
                       {t.detalle}
                     </span>
                   </button>
@@ -148,10 +148,10 @@ function FilaContrato({ c }: { c: ContratoResumen }) {
           </div>
           <span className="text-xs tabular-nums text-text-gray-light">
             {c.estado === 'borrador'
-              ? porcentaje ?? (c.monto_total > 0 ? pesos(c.monto_total) : 'Sin monto')
+              ? porcentaje ?? (c.monto_total > 0 ? importe(c.monto_total, c.moneda) : 'Sin monto')
               : porcentaje && c.cobranza.total === 0
                 ? porcentaje
-                : `Total ${pesos(c.cobranza.total)} · saldo ${pesos(c.cobranza.saldo)}`}
+                : `Total ${importe(c.cobranza.total, c.moneda)} · saldo ${importe(c.cobranza.saldo, c.moneda)}`}
           </span>
         </div>
       }
@@ -163,11 +163,11 @@ function FilaContrato({ c }: { c: ContratoResumen }) {
       </p>
       {c.cobranza.vencido > 0 && (
         <p className="mt-0.5 text-xs text-warning">
-          Vencido {pesos(c.cobranza.vencido)} · {c.cobranza.dias_mora_max} {c.cobranza.dias_mora_max === 1 ? 'día' : 'días'} de mora
+          Vencido {importe(c.cobranza.vencido, c.moneda)} · {c.cobranza.dias_mora_max} {c.cobranza.dias_mora_max === 1 ? 'día' : 'días'} de mora
         </p>
       )}
       {c.cobranza.vencido === 0 && c.cobranza.proxima?.vencimiento && c.estado === 'vigente' && (
-        <p className="mt-0.5 text-xs text-text-gray-light">Próximo vencimiento: {fechaLarga(c.cobranza.proxima.vencimiento)} · {pesos(c.cobranza.proxima.saldo)}</p>
+        <p className="mt-0.5 text-xs text-text-gray-light">Próximo vencimiento: {fechaLarga(c.cobranza.proxima.vencimiento)} · {importe(c.cobranza.proxima.saldo, c.moneda)}</p>
       )}
     </FilaLista>
   );

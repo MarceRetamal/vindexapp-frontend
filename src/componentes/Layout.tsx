@@ -8,7 +8,7 @@ import { api as novedadesApi, EVENTO_NOVEDADES } from '../api/novedades';
 import { sesionActual } from '../api/whoami';
 import { entrarEnDemo } from '../lib/demo';
 import { iniciales } from '../lib/fechas';
-import { EVENTO_PALETA, GRUPOS, SECCIONES } from '../navegacion';
+import { EVENTO_PALETA, GRUPOS, secciones } from '../navegacion';
 import { BannerDemo } from './BannerDemo';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Isotipo, Wordmark } from './Marca';
@@ -112,7 +112,7 @@ export function Layout() {
         {GRUPOS.map((grupo) => (
           <div key={grupo} className="flex flex-col gap-0.5">
             <div className="eyebrow px-6 pb-1.5 text-[10px] text-text-gray-light">{grupo}</div>
-            {SECCIONES.filter((s) => s.grupo === grupo).map((s) => {
+            {secciones().filter((s) => s.grupo === grupo).map((s) => {
               const Icono = s.icono;
               return (
                 <NavLink

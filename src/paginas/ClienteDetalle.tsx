@@ -7,6 +7,7 @@ import { BotonEliminar } from '../componentes/BotonEliminar';
 import { PanelDocumentos } from '../componentes/PanelDocumentos';
 import { PanelCausasCliente } from '../componentes/PanelCausasCliente';
 import { PanelAsignarExpedientes } from '../componentes/PanelAsignarExpedientes';
+import { CuentaCliente } from '../componentes/contabilidad/CuentaCliente';
 import { SituacionCliente } from '../componentes/SituacionCliente';
 import { enlaceWhatsApp } from '../lib/telefono';
 import { EmptyState } from '../componentes/EmptyState';
@@ -135,6 +136,8 @@ export function ClienteDetalle() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 flex flex-col gap-6">
+          <CuentaCliente clienteId={id!} />
+
           <section className="superficie p-5">
             <h2 className="eyebrow mb-3 text-silver">Recordatorios por WhatsApp</h2>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
