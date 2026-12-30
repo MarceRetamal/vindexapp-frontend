@@ -8,6 +8,7 @@ import { MONEDAS, NOMBRE_MONEDA, importe } from '../../lib/contratos';
 import { fechaCorta } from '../../lib/fechas';
 import { ErrorBanner } from '../ErrorBanner';
 import { Seccion, botonSecundario } from '../contratos/campos';
+import { CuponDeGastos } from './FormCupon';
 import { FormMovimiento } from './FormMovimiento';
 import { ListaRenglones } from './ListaRenglones';
 
@@ -20,6 +21,7 @@ export function CuentaCliente({ clienteId }: { clienteId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [todos, setTodos] = useState(false);
+  const [cupon, setCupon] = useState(false);
 
   const cargar = useCallback(() => {
     if (!esTitular) return;
@@ -86,6 +88,17 @@ export function CuentaCliente({ clienteId }: { clienteId: string }) {
                 .filter(Boolean)
                 .join(' · ')}
             </p>
+            {m === 'ARS' && f.saldo < 0 && (
+              <div className="mt-3">
+                {cupon ? (
+                  <CuponDeGastos clienteId={clienteId} deuda={-f.saldo} onCerrar={() => setCupon(false)} />
+                ) : (
+                  <Button type="button" variant="ghost" size="sm" className={botonSecundario} onClick={() => setCupon(true)}>
+                    Emitir cupón
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         );
       })}

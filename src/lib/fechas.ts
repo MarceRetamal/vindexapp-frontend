@@ -94,3 +94,8 @@ export function fechaCorta(iso: string): string {
   const [a, m, d] = iso.slice(0, 10).split('-');
   return `${d}/${m}/${a}`;
 }
+
+/** AAAA-MM-DD más `dias`. */
+export function sumarDias(iso: string, dias: number): string {
+  return new Date(new Date(`${iso}T12:00:00Z`).getTime() + dias * 86_400_000).toISOString().slice(0, 10);
+}

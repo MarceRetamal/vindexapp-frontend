@@ -110,6 +110,7 @@ interface Clausulas {
   datos_personales: boolean;
   notificaciones_email: boolean;
   notificaciones_whatsapp: boolean;
+  costo_cobro: boolean;
   adicionales: string[];
 }
 

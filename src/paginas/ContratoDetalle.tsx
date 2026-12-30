@@ -2,17 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { DownloadIcon } from 'lucide-react';
 import { api, type ContratoDetalle as Detalle, type Moneda } from '../api/contratos';
+import { sesionActual } from '../api/whoami';
 import { ETIQUETA_TEXTO, MEDIOS, NOMBRE_MONEDA, importe, pesos } from '../lib/contratos';
 import { hoyEnArgentina, fechaLarga } from '../lib/fechas';
 import { Button } from '@/componentes/ui/button';
 import { ErrorBanner } from '../componentes/ErrorBanner';
 import { ListSkeleton } from '../componentes/ListSkeleton';
 import { EstadoBadge } from '../componentes/EstadoBadge';
+import { CuponDeContrato } from '../componentes/contabilidad/FormCupon';
 import { BotonAnular } from '../componentes/contabilidad/BotonAnular';
 import { BotonEliminar } from '../componentes/BotonEliminar';
 import { Monto, Texto, Elegir, Seccion, botonPrincipal, botonSecundario } from '../componentes/contratos/campos';
 
-type Panel = 'pago' | 'cargo' | 'resultado' | 'ejecucion' | 'cerrar' | 'registro' | 'intimar' | null;
+type Panel = 'cupon' | 'pago' | 'cargo' | 'resultado' | 'ejecucion' | 'cerrar' | 'registro' | 'intimar' | null;
 const COLORES: Record<string, 'success' | 'warning' | 'neutral'> = { Cobrado: 'success', 'Para intimar': 'warning', 'En ejecución': 'warning' };
 const MOTIVOS = [
   { valor: 'cumplido', texto: 'Cumplido: terminó la gestión y está todo cobrado' },
@@ -108,6 +110,9 @@ export function ContratoDetalle() {
           <DownloadIcon className="mr-1.5 size-3.5" aria-hidden />
           Descargar Word
         </Button>
+        {c.estado !== 'borrador' && c.cobranza.saldo > 0 && sesionActual().usuario?.rol === 'titular' && (
+          <Button variant="ghost" className={`${botonSecundario} h-9`} onClick={() => setPanel(panel === 'cupon' ? null : 'cupon')}>Emitir cupón</Button>
+        )}
         {esVigente && (
           <>
             <Button variant="ghost" className={`${botonSecundario} h-9`} onClick={() => setPanel(panel === 'pago' ? null : 'pago')}>Registrar pago</Button>
@@ -125,6 +130,7 @@ export function ContratoDetalle() {
         )}
       </div>
 
+      {panel === 'cupon' && <div className="mb-6"><CuponDeContrato contrato={c} onCerrar={() => setPanel(null)} /></div>}
       {panel === 'pago' && <FormPago moneda={c.moneda} onGuardar={(p) => hacer(() => api.pagar(c.id, p), 'Pago registrado.')} ocupado={ocupado} saldo={c.cobranza.saldo} />}
       {panel === 'cargo' && <FormCargo moneda={c.moneda} onGuardar={(q) => hacer(() => api.agregarCuota(c.id, q), 'Cargo agregado.')} ocupado={ocupado} />}
       {panel === 'resultado' && <FormResultado porcentajeBp={c.porcentaje_bp ?? 0} actual={c.resultado_monto} onGuardar={(r) => hacer(() => api.cargarResultado(c.id, r), 'Resultado cargado: se calcularon los honorarios.')} ocupado={ocupado} />}
