@@ -1,8 +1,10 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Input } from '@/componentes/ui/input';
 import { Textarea } from '@/componentes/ui/textarea';
+import type { Moneda } from '../../api/contratos';
 import { aCentavos, aTexto, bpAPorcentaje, porcentajeABp } from '../../lib/contratos';
 
+const SIGNO: Record<Moneda, string> = { ARS: '$', USD: 'US$', JUS: 'Jus' };
 export const campoClases = 'rounded-sharp bg-graphite border-line focus-visible:ring-silver';
 const etiquetaClases = 'text-xs text-text-gray-light';
 export const botonSecundario = 'rounded-sharp border border-line text-text-gray-light hover:text-white';
@@ -70,7 +72,7 @@ export function Elegir<T extends string>({ etiqueta, valor, onCambio, opciones, 
 }
 
 /** Monto en pesos: se escribe como "1.500.000,50"; guarda centavos. Mantiene lo que se tipea aunque todavía no sea un número. */
-export function Monto({ etiqueta, centavos, onCambio, ayuda, className }: { etiqueta: string; centavos: number | null; onCambio: (c: number) => void; ayuda?: string; className?: string }) {
+export function Monto({ etiqueta, centavos, onCambio, ayuda, className, moneda = 'ARS' }: { etiqueta: string; moneda?: Moneda; centavos: number | null; onCambio: (c: number) => void; ayuda?: string; className?: string }) {
   const [texto, setTexto] = useState(aTexto(centavos));
   useEffect(() => {
     // Si el valor cambia desde afuera (cuotas repartidas, otro contrato), se refleja.
@@ -78,7 +80,7 @@ export function Monto({ etiqueta, centavos, onCambio, ayuda, className }: { etiq
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [centavos]);
   return (
-    <Campo etiqueta={`${etiqueta} ($)`} ayuda={ayuda} className={className}>
+    <Campo etiqueta={`${etiqueta} (${SIGNO[moneda]})`} ayuda={ayuda} className={className}>
       {(id) => (
         <Input
           id={id}

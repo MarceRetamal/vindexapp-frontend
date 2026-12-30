@@ -17,6 +17,7 @@ import { Jurisprudencia } from './paginas/Jurisprudencia';
 import { WhatsApp } from './paginas/WhatsApp';
 import { Asistente } from './paginas/Asistente';
 import { Contratos } from './paginas/Contratos';
+import { Contabilidad } from './paginas/Contabilidad';
 import { ContratoForm } from './paginas/ContratoForm';
 import { ContratoDetalle } from './paginas/ContratoDetalle';
 
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
       { path: 'jurisprudencia', element: <Jurisprudencia /> },
       { path: 'whatsapp', element: <WhatsApp /> },
       { path: 'asistente', element: <Asistente /> },
+      { path: 'contabilidad', element: <Contabilidad /> },
       { path: 'contratos', element: <Contratos /> },
       { path: 'contratos/nuevo', element: <ContratoForm /> },
       { path: 'contratos/:id', element: <ContratoDetalle /> },

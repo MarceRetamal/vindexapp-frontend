@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { DownloadIcon } from 'lucide-react';
-import { api, type ContratoDetalle as Detalle } from '../api/contratos';
-import { ETIQUETA_TEXTO, pesos } from '../lib/contratos';
+import { api, type ContratoDetalle as Detalle, type Moneda } from '../api/contratos';
+import { ETIQUETA_TEXTO, MEDIOS, NOMBRE_MONEDA, importe, pesos } from '../lib/contratos';
 import { hoyEnArgentina, fechaLarga } from '../lib/fechas';
 import { Button } from '@/componentes/ui/button';
 import { ErrorBanner } from '../componentes/ErrorBanner';
 import { ListSkeleton } from '../componentes/ListSkeleton';
 import { EstadoBadge } from '../componentes/EstadoBadge';
+import { BotonAnular } from '../componentes/contabilidad/BotonAnular';
 import { BotonEliminar } from '../componentes/BotonEliminar';
 import { Monto, Texto, Elegir, Seccion, botonPrincipal, botonSecundario } from '../componentes/contratos/campos';
 
@@ -89,10 +90,10 @@ export function ContratoDetalle() {
 
       {c.estado !== 'borrador' && (
         <dl className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Cifra etiqueta="Total" valor={porcentaje && c.cobranza.total === 0 ? `${String((c.porcentaje_bp ?? 0) / 100).replace('.', ',')} %` : pesos(c.cobranza.total)} detalle={porcentaje && c.cobranza.total === 0 ? 'del resultado del juicio' : 'honorarios del contrato'} />
-          <Cifra etiqueta="Cobrado" valor={pesos(c.cobranza.pagado)} detalle={`${c.pagos.length} ${c.pagos.length === 1 ? 'pago' : 'pagos'}`} tono="ok" />
-          <Cifra etiqueta="Saldo" valor={pesos(c.cobranza.saldo)} detalle={c.cobranza.proxima?.vencimiento ? `próximo: ${fechaLarga(c.cobranza.proxima.vencimiento)}` : 'sin vencimientos próximos'} />
-          <Cifra etiqueta="Vencido" valor={pesos(c.cobranza.vencido)} detalle={c.cobranza.dias_mora_max > 0 ? `${String(c.cobranza.dias_mora_max)} días de mora` : 'al día'} tono={c.cobranza.vencido > 0 ? 'alerta' : undefined} />
+          <Cifra etiqueta="Total" valor={porcentaje && c.cobranza.total === 0 ? `${String((c.porcentaje_bp ?? 0) / 100).replace('.', ',')} %` : importe(c.cobranza.total, c.moneda)} detalle={porcentaje && c.cobranza.total === 0 ? 'del resultado del juicio' : 'honorarios del contrato'} />
+          <Cifra etiqueta="Cobrado" valor={importe(c.cobranza.pagado, c.moneda)} detalle={`${c.pagos.length} ${c.pagos.length === 1 ? 'pago' : 'pagos'}`} tono="ok" />
+          <Cifra etiqueta="Saldo" valor={importe(c.cobranza.saldo, c.moneda)} detalle={c.cobranza.proxima?.vencimiento ? `próximo: ${fechaLarga(c.cobranza.proxima.vencimiento)}` : 'sin vencimientos próximos'} />
+          <Cifra etiqueta="Vencido" valor={importe(c.cobranza.vencido, c.moneda)} detalle={c.cobranza.dias_mora_max > 0 ? `${String(c.cobranza.dias_mora_max)} días de mora` : 'al día'} tono={c.cobranza.vencido > 0 ? 'alerta' : undefined} />
         </dl>
       )}
 
@@ -124,11 +125,11 @@ export function ContratoDetalle() {
         )}
       </div>
 
-      {panel === 'pago' && <FormPago onGuardar={(p) => hacer(() => api.pagar(c.id, p), 'Pago registrado.')} ocupado={ocupado} saldo={c.cobranza.saldo} />}
-      {panel === 'cargo' && <FormCargo onGuardar={(q) => hacer(() => api.agregarCuota(c.id, q), 'Cargo agregado.')} ocupado={ocupado} />}
+      {panel === 'pago' && <FormPago moneda={c.moneda} onGuardar={(p) => hacer(() => api.pagar(c.id, p), 'Pago registrado.')} ocupado={ocupado} saldo={c.cobranza.saldo} />}
+      {panel === 'cargo' && <FormCargo moneda={c.moneda} onGuardar={(q) => hacer(() => api.agregarCuota(c.id, q), 'Cargo agregado.')} ocupado={ocupado} />}
       {panel === 'resultado' && <FormResultado porcentajeBp={c.porcentaje_bp ?? 0} actual={c.resultado_monto} onGuardar={(r) => hacer(() => api.cargarResultado(c.id, r), 'Resultado cargado: se calcularon los honorarios.')} ocupado={ocupado} />}
       {panel === 'intimar' && (
-        <Seccion titulo="Intimar el pago" descripcion={`Vencido: ${pesos(c.cobranza.vencido)}. Se genera una carta de intimación por lo vencido, con un plazo de 10 días corridos (como el art. 54 de la Ley 14.967). Revisala antes de enviarla, por ejemplo como carta documento.`}>
+        <Seccion titulo="Intimar el pago" descripcion={`Vencido: ${importe(c.cobranza.vencido, c.moneda)}. Se genera una carta de intimación por lo vencido, con un plazo de 10 días corridos (como el art. 54 de la Ley 14.967). Revisala antes de enviarla, por ejemplo como carta documento.`}>
           <div className="flex flex-wrap gap-2">
             <Button className={`${botonPrincipal} h-9`} disabled={ocupado} onClick={() => void hacer(() => api.descargarIntimacion(c.id, c.numero))}>Descargar la carta (Word)</Button>
             <Button variant="ghost" className={`${botonSecundario} h-9`} disabled={ocupado} onClick={() => void hacer(() => api.intimar(c.id), 'Quedó anotado que se intimó hoy.')}>Anotar que ya se intimó hoy</Button>
@@ -138,7 +139,7 @@ export function ContratoDetalle() {
       )}
       {panel === 'ejecucion' && <FormEjecucion actual={c.ejecucion_desde} detalle={c.ejecucion_detalle} ocupado={ocupado} onGuardar={(desde, det) => hacer(() => api.ejecucion(c.id, desde, det), desde ? 'Contrato en ejecución.' : 'Se quitó la ejecución.')} />}
       {panel === 'registro' && <FormRegistro actual={c.registro_colegio} ocupado={ocupado} onGuardar={(t) => hacer(() => api.registro(c.id, t), 'Registro anotado.')} />}
-      {panel === 'cerrar' && <FormCerrar ocupado={ocupado} saldo={c.cobranza.saldo} onGuardar={(m) => hacer(() => api.cerrar(c.id, m), 'Contrato cerrado.')} />}
+      {panel === 'cerrar' && <FormCerrar moneda={c.moneda} ocupado={ocupado} saldo={c.cobranza.saldo} onGuardar={(m) => hacer(() => api.cerrar(c.id, m), 'Contrato cerrado.')} />}
 
       {c.validacion.errores.length > 0 && c.estado === 'borrador' && (
         <div className="superficie mb-6 border-l-2 border-l-warning p-4">
@@ -165,8 +166,8 @@ export function ContratoDetalle() {
                       <p className="text-xs text-text-gray-light">{q.vencimiento ? `Vence el ${fechaLarga(q.vencimiento)}` : 'A la percepción'}{q.vencida ? ` · ${String(q.dias_mora)} días de mora` : ''}</p>
                     </div>
                     <div className="text-right tabular-nums">
-                      <p className="text-white">{pesos(q.monto)}</p>
-                      <p className={`text-xs ${q.saldo === 0 ? 'text-success' : q.vencida ? 'text-warning' : 'text-text-gray-light'}`}>{q.saldo === 0 ? 'Pagada' : `Saldo ${pesos(q.saldo)}`}</p>
+                      <p className="text-white">{importe(q.monto, c.moneda)}</p>
+                      <p className={`text-xs ${q.saldo === 0 ? 'text-success' : q.vencida ? 'text-warning' : 'text-text-gray-light'}`}>{q.saldo === 0 ? 'Pagada' : `Saldo ${importe(q.saldo, c.moneda)}`}</p>
                     </div>
                     {esVigente && q.pagado === 0 && (
                       <BotonEliminar etiqueta="Quitar" descripcion={`la cuota "${q.concepto}"`} eliminar={() => api.borrarCuota(c.id, q.id)} alEliminar={() => void cargar()} alFallar={setError} />
@@ -184,15 +185,15 @@ export function ContratoDetalle() {
                 {c.pagos.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-sharp border border-line p-3 text-sm">
                     <div className="min-w-0">
-                      <p className="font-bold tabular-nums text-white">{pesos(p.monto)}</p>
-                      <p className="text-xs text-text-gray-light">{fechaLarga(p.fecha)}{p.medio ? ` · ${p.medio}` : ''}{p.recibo_numero ? ` · recibo ${p.recibo_numero}` : ''}{p.notas ? ` · ${p.notas}` : ''}</p>
+                      <p className="font-bold tabular-nums text-white">{importe(p.monto, c.moneda)}</p>
+                      <p className="text-xs text-text-gray-light">{fechaLarga(p.fecha)}{p.monto_ars ? ` · recibido ${pesos(p.monto_ars)}` : ''}{p.medio ? ` · ${p.medio}` : ''}{p.recibo_numero ? ` · recibo ${p.recibo_numero}` : ''}{p.notas ? ` · ${p.notas}` : ''}</p>
                     </div>
-                    <BotonEliminar etiqueta="Quitar" descripcion={`el pago de ${pesos(p.monto)}`} eliminar={() => api.borrarPago(c.id, p.id)} alEliminar={() => void cargar()} alFallar={setError} />
+                    <BotonAnular descripcion={`el pago de ${importe(p.monto, c.moneda)}`} anular={(motivo) => api.anularPago(c.id, p.id, motivo)} alAnular={() => void cargar()} />
                   </li>
                 ))}
               </ul>
             )}
-            {c.cobranza.exceso > 0 && <p className="text-xs text-warning">Se pagó {pesos(c.cobranza.exceso)} de más que el total.</p>}
+            {c.cobranza.exceso > 0 && <p className="text-xs text-warning">Se pagó {importe(c.cobranza.exceso, c.moneda)} de más que el total.</p>}
           </Seccion>
         </div>
       )}
@@ -229,9 +230,9 @@ export function ContratoDetalle() {
 
 function textoHonorarios(h: Detalle['datos']['honorarios']): string {
   if (h.modalidad === 'porcentaje') return `${String(h.porcentaje_bp / 100).replace('.', ',')} % del resultado${h.asume_gastos_y_costas ? ' (el profesional asume gastos y costas)' : ''}`;
-  if (h.modalidad === 'abono_mensual') return `Abono mensual de ${pesos(h.monto_total)}`;
-  if (h.modalidad === 'por_hora') return `${pesos(h.valor_hora)} por hora`;
-  return `${pesos(h.monto_total)}${h.cuotas.length > 1 ? ` en ${String(h.cuotas.length)} pagos` : ''}`;
+  if (h.modalidad === 'abono_mensual') return `Abono mensual de ${importe(h.monto_total, h.moneda)}`;
+  if (h.modalidad === 'por_hora') return `${importe(h.valor_hora, h.moneda)} por hora`;
+  return `${importe(h.monto_total, h.moneda)}${h.cuotas.length > 1 ? ` en ${String(h.cuotas.length)} pagos` : ''}`;
 }
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
@@ -257,9 +258,10 @@ function Barra({ children }: { children: React.ReactNode }) {
   return <div className="mt-1 flex flex-wrap items-end gap-3">{children}</div>;
 }
 
-function FormPago({ onGuardar, ocupado, saldo }: { onGuardar: (p: { fecha: string; monto: number; medio?: string; recibo_numero?: string; notas?: string }) => void; ocupado: boolean; saldo: number }) {
+function FormPago({ moneda, onGuardar, ocupado, saldo }: { moneda: Moneda; onGuardar: (p: { fecha: string; monto: number; monto_ars?: number; medio?: string; recibo_numero?: string; notas?: string }) => void; ocupado: boolean; saldo: number }) {
   const [fecha, setFecha] = useState(hoyEnArgentina());
   const [monto, setMonto] = useState(0);
+  const [montoArs, setMontoArs] = useState(0);
   const [medio, setMedio] = useState('transferencia');
   const [recibo, setRecibo] = useState('');
   return (
@@ -267,18 +269,20 @@ function FormPago({ onGuardar, ocupado, saldo }: { onGuardar: (p: { fecha: strin
       <Seccion titulo="Registrar un pago" descripcion="El pago se aplica a la cuota más antigua. El recibo tiene que cumplir el art. 19 de la Ley 14.967 (datos de ambos, carátula, rubro, fecha y monto, y si es parcial o total).">
         <Barra>
           <Texto etiqueta="Fecha" tipo="date" valor={fecha} onCambio={setFecha} />
-          <Monto etiqueta="Monto" centavos={monto} onCambio={setMonto} />
-          <Elegir etiqueta="Medio" valor={medio} onCambio={setMedio} opciones={[{ valor: 'transferencia', texto: 'Transferencia' }, { valor: 'efectivo', texto: 'Efectivo' }, { valor: 'cheque', texto: 'Cheque' }, { valor: 'giro judicial', texto: 'Giro judicial' }, { valor: 'otro', texto: 'Otro' }]} />
+          <Monto etiqueta={moneda === 'ARS' ? 'Monto' : 'Cuánto cancela'} moneda={moneda} centavos={monto} onCambio={setMonto} />
+          {moneda !== 'ARS' && <Monto etiqueta={moneda === 'JUS' ? 'Pesos recibidos' : 'Pesos recibidos, si pagó en pesos'} centavos={montoArs} onCambio={setMontoArs} />}
+          <Elegir etiqueta="Medio" valor={medio} onCambio={setMedio} opciones={MEDIOS} />
           <Texto etiqueta="N° de recibo" valor={recibo} onCambio={setRecibo} />
-          <Button className={`${botonPrincipal} h-9`} disabled={ocupado || monto <= 0} onClick={() => onGuardar({ fecha, monto, medio, recibo_numero: recibo || undefined })}>Registrar</Button>
+          <Button className={`${botonPrincipal} h-9`} disabled={ocupado || monto <= 0 || (moneda === 'JUS' && montoArs <= 0)} onClick={() => onGuardar({ fecha, monto, monto_ars: moneda !== 'ARS' && montoArs > 0 ? montoArs : undefined, medio, recibo_numero: recibo || undefined })}>Registrar</Button>
           {saldo > 0 && <Button variant="ghost" className={`${botonSecundario} h-9`} onClick={() => setMonto(saldo)}>Pagó todo el saldo</Button>}
         </Barra>
+        {moneda !== 'ARS' && monto > 0 && montoArs > 0 && <p className="text-xs tabular-nums text-text-gray-light">Resulta {pesos(Math.round((montoArs * 100) / monto))} por {moneda === 'JUS' ? 'Jus' : 'dólar'}. En {NOMBRE_MONEDA[moneda]} se descuenta la deuda; en pesos entra a Contabilidad.</p>}
       </Seccion>
     </div>
   );
 }
 
-function FormCargo({ onGuardar, ocupado }: { onGuardar: (q: { concepto: string; vencimiento: string | null; monto: number }) => void; ocupado: boolean }) {
+function FormCargo({ moneda, onGuardar, ocupado }: { moneda: Moneda; onGuardar: (q: { concepto: string; vencimiento: string | null; monto: number }) => void; ocupado: boolean }) {
   const [concepto, setConcepto] = useState('');
   const [venc, setVenc] = useState('');
   const [monto, setMonto] = useState(0);
@@ -288,7 +292,7 @@ function FormCargo({ onGuardar, ocupado }: { onGuardar: (q: { concepto: string; 
         <Barra>
           <Texto etiqueta="Concepto" valor={concepto} onCambio={setConcepto} />
           <Texto etiqueta="Vencimiento (opcional)" tipo="date" valor={venc} onCambio={setVenc} />
-          <Monto etiqueta="Importe" centavos={monto} onCambio={setMonto} />
+          <Monto etiqueta="Importe" moneda={moneda} centavos={monto} onCambio={setMonto} />
           <Button className={`${botonPrincipal} h-9`} disabled={ocupado || monto <= 0 || concepto.trim() === ''} onClick={() => onGuardar({ concepto, vencimiento: venc === '' ? null : venc, monto })}>Agregar</Button>
         </Barra>
       </Seccion>
@@ -343,11 +347,11 @@ function FormRegistro({ actual, ocupado, onGuardar }: { actual: string | null; o
   );
 }
 
-function FormCerrar({ ocupado, saldo, onGuardar }: { ocupado: boolean; saldo: number; onGuardar: (m: string) => void }) {
+function FormCerrar({ moneda, ocupado, saldo, onGuardar }: { moneda: Moneda; ocupado: boolean; saldo: number; onGuardar: (m: string) => void }) {
   const [motivo, setMotivo] = useState('cumplido');
   return (
     <div className="mb-6">
-      <Seccion titulo="Cerrar el contrato" descripcion={saldo > 0 ? `Todavía hay un saldo de ${pesos(saldo)}: cerrar el contrato no extingue la deuda, que sigue figurando para cobrar.` : 'Se cierra el contrato. Se puede reabrir.'}>
+      <Seccion titulo="Cerrar el contrato" descripcion={saldo > 0 ? `Todavía hay un saldo de ${importe(saldo, moneda)}: cerrar el contrato no extingue la deuda, que sigue figurando para cobrar.` : 'Se cierra el contrato. Se puede reabrir.'}>
         <Barra>
           <Elegir etiqueta="Motivo del cierre" valor={motivo} onCambio={setMotivo} opciones={MOTIVOS} />
           <Button className={`${botonPrincipal} h-9`} disabled={ocupado} onClick={() => onGuardar(motivo)}>Cerrar</Button>

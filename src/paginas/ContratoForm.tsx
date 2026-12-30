@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { PlusIcon, Trash2Icon, TriangleAlertIcon, CheckIcon } from 'lucide-react';
-import { api, type Causa, type DatosContrato, type InfoTipo, type Modalidad, type TipoContrato, type Validacion } from '../api/contratos';
+import { api, type Causa, type DatosContrato, type InfoTipo, type Modalidad, type Moneda, type TipoContrato, type Validacion } from '../api/contratos';
 import { api as apiClientes, type Cliente } from '../api/cliente';
 import { api as apiExpedientes, type Expediente } from '../api/expedientes';
 import { api as apiConfiguracion } from '../api/configuracion';
 import { sesionActual } from '../api/whoami';
-import { datosIniciales, pesos } from '../lib/contratos';
+import { datosIniciales, importe } from '../lib/contratos';
 import { Button } from '@/componentes/ui/button';
 import { ErrorBanner } from '../componentes/ErrorBanner';
 import { ListSkeleton } from '../componentes/ListSkeleton';
@@ -237,13 +237,28 @@ export function ContratoForm() {
 
           <Seccion titulo="Honorarios y forma de pago">
             {info.modalidades.length > 1 && (
-              <Elegir etiqueta="Modalidad de los honorarios" valor={h.modalidad} onCambio={(v) => cambiarHonorarios({ modalidad: v })} opciones={info.modalidades.map((m) => ({ valor: m, texto: MODALIDAD_TEXTO[m] }))} />
+              <Elegir etiqueta="Modalidad de los honorarios" valor={h.modalidad} onCambio={(v) => cambiarHonorarios(v === 'porcentaje' ? { modalidad: v, moneda: 'ARS' } : { modalidad: v })} opciones={info.modalidades.map((m) => ({ valor: m, texto: MODALIDAD_TEXTO[m] }))} />
+            )}
+
+            {h.modalidad !== 'porcentaje' && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Elegir
+                  etiqueta="Moneda en la que se pacta"
+                  valor={h.moneda}
+                  onCambio={(v) => cambiarHonorarios({ moneda: v })}
+                  opciones={[{ valor: 'ARS', texto: 'Pesos' }, { valor: 'USD', texto: 'Dólares' }, { valor: 'JUS', texto: 'Jus' }]}
+                  ayuda={h.moneda === 'JUS' ? 'La deuda se lleva en Jus y se paga en pesos al valor del día.' : undefined}
+                />
+                {h.moneda === 'USD' && (
+                  <Texto etiqueta="Cotización si paga en pesos" valor={h.tipo_cotizacion} onCambio={(v) => cambiarHonorarios({ tipo_cotizacion: v })} placeholder="Ej.: vendedor del Banco de la Nación Argentina" ayuda="Va en el contrato: “según la cotización … del día del efectivo pago”." />
+                )}
+              </div>
             )}
 
             {h.modalidad === 'fijo' && (
               <>
-                <Monto etiqueta="Honorarios totales" centavos={h.monto_total} onCambio={(c) => cambiarHonorarios({ monto_total: c })} />
-                {info.id === 'honorarios_judicial' && (
+                <Monto etiqueta="Honorarios totales" moneda={h.moneda} centavos={h.monto_total} onCambio={(c) => cambiarHonorarios({ monto_total: c })} />
+                {info.id === 'honorarios_judicial' && h.moneda === 'ARS' && (
                   <Monto etiqueta="Valor estimado del juicio (opcional)" centavos={h.monto_estimado_juicio} onCambio={(c) => cambiarHonorarios({ monto_estimado_juicio: c > 0 ? c : null })} ayuda="Sirve para controlar el tope: el convenio no puede superar una tercera parte de lo que perciba el cliente (art. 4)." />
                 )}
                 <Elegir
@@ -260,6 +275,7 @@ export function ContratoForm() {
                 {(h.forma_pago === 'cuotas' || h.forma_pago === 'por_etapas') && (
                   <EditorCuotas
                     cuotas={h.cuotas}
+                    moneda={h.moneda}
                     total={h.monto_total}
                     suma={sumaCuotas}
                     fechaBase={datos.fecha}
@@ -288,14 +304,14 @@ export function ContratoForm() {
 
             {h.modalidad === 'abono_mensual' && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <Monto etiqueta="Abono mensual" centavos={h.monto_total} onCambio={(c) => cambiarHonorarios({ monto_total: c })} />
+                <Monto etiqueta="Abono mensual" moneda={h.moneda} centavos={h.monto_total} onCambio={(c) => cambiarHonorarios({ monto_total: c })} />
                 <Campo etiqueta="Día del mes en que se paga (1 a 28)">{(i) => <Input id={i} type="number" min={1} max={28} className={campoClases} value={h.abono_dia_pago} onChange={(e) => cambiarHonorarios({ abono_dia_pago: Number(e.target.value) })} />}</Campo>
                 <Campo etiqueta="Duración en meses" ayuda="Dejalo vacío si no tiene plazo determinado.">{(i) => <Input id={i} type="number" min={1} max={120} className={campoClases} value={h.abono_meses ?? ''} onChange={(e) => cambiarHonorarios({ abono_meses: e.target.value === '' ? null : Number(e.target.value) })} />}</Campo>
                 {h.abono_meses === null && <Campo etiqueta="Preaviso para rescindir (días)">{(i) => <Input id={i} type="number" min={0} max={365} className={campoClases} value={h.preaviso_dias} onChange={(e) => cambiarHonorarios({ preaviso_dias: Number(e.target.value) })} />}</Campo>}
               </div>
             )}
 
-            {h.modalidad === 'por_hora' && <Monto etiqueta="Valor de la hora" centavos={h.valor_hora} onCambio={(c) => cambiarHonorarios({ valor_hora: c })} />}
+            {h.modalidad === 'por_hora' && <Monto etiqueta="Valor de la hora" moneda={h.moneda} centavos={h.valor_hora} onCambio={(c) => cambiarHonorarios({ valor_hora: c })} />}
 
             <div className="grid gap-3 sm:grid-cols-2">
               <Elegir etiqueta="IVA" valor={h.iva} onCambio={(v) => cambiarHonorarios({ iva: v })} opciones={[{ valor: 'no_incluye', texto: 'No incluido (se suma si corresponde)' }, { valor: 'incluye', texto: 'Incluido en el importe' }, { valor: 'exento', texto: 'No aplica' }]} />
@@ -380,7 +396,7 @@ export function ContratoForm() {
             </Button>
             <p className="text-[11px] leading-snug text-text-gray-light">
               "Firmar" deja el contrato vigente y ya no se puede editar: genera las cuotas y empieza el control de cobranza. Imprimí el Word en dos ejemplares, inicialado en cada hoja.
-              {h.modalidad === 'fijo' && h.monto_total > 0 ? ` Honorarios: ${pesos(h.monto_total)}.` : ''}
+              {h.modalidad === 'fijo' && h.monto_total > 0 ? ` Honorarios: ${importe(h.monto_total, h.moneda)}.` : ''}
             </p>
           </div>
         </aside>
@@ -435,7 +451,7 @@ function PanelControl({ validacion }: { validacion: Validacion | null }) {
   );
 }
 
-function EditorCuotas({ cuotas, total, suma, fechaBase, etapas, onCambio }: { cuotas: DatosContrato['honorarios']['cuotas']; total: number; suma: number; fechaBase: string; etapas: boolean; onCambio: (c: DatosContrato['honorarios']['cuotas']) => void }) {
+function EditorCuotas({ moneda, cuotas, total, suma, fechaBase, etapas, onCambio }: { moneda: Moneda; cuotas: DatosContrato['honorarios']['cuotas']; total: number; suma: number; fechaBase: string; etapas: boolean; onCambio: (c: DatosContrato['honorarios']['cuotas']) => void }) {
   const [cantidad, setCantidad] = useState('3');
 
   /** Reparte el total en N cuotas mensuales iguales a partir de la fecha del contrato; la última absorbe el redondeo. */
@@ -469,7 +485,7 @@ function EditorCuotas({ cuotas, total, suma, fechaBase, etapas, onCambio }: { cu
         <div key={i} className="mb-2 grid gap-2 sm:grid-cols-[1fr_9.5rem_9rem_auto] sm:items-end">
           <Texto etiqueta="Concepto" valor={c.concepto} onCambio={(v) => onCambio(cuotas.map((x, j) => (j === i ? { ...x, concepto: v } : x)))} placeholder={etapas ? 'Ej.: Al contestarse la demanda' : 'Cuota'} />
           <Texto etiqueta={etapas ? 'Fecha (opcional)' : 'Vencimiento'} tipo="date" valor={c.vencimiento ?? ''} onCambio={(v) => onCambio(cuotas.map((x, j) => (j === i ? { ...x, vencimiento: v === '' ? null : v } : x)))} />
-          <Monto etiqueta="Importe" centavos={c.monto} onCambio={(m) => onCambio(cuotas.map((x, j) => (j === i ? { ...x, monto: m } : x)))} />
+          <Monto etiqueta="Importe" moneda={moneda} centavos={c.monto} onCambio={(m) => onCambio(cuotas.map((x, j) => (j === i ? { ...x, monto: m } : x)))} />
           <button type="button" className="mb-2 text-text-gray-light hover:text-warning" aria-label={`Quitar la fila ${String(i + 1)}`} onClick={() => onCambio(cuotas.filter((_, j) => j !== i))}>
             <Trash2Icon className="size-4" aria-hidden />
           </button>
@@ -481,8 +497,8 @@ function EditorCuotas({ cuotas, total, suma, fechaBase, etapas, onCambio }: { cu
           Agregar {etapas ? 'una etapa' : 'una cuota'}
         </Button>
         <p className={`text-xs tabular-nums ${suma === total ? 'text-success' : 'text-warning'}`}>
-          {pesos(suma)} de {pesos(total)}
-          {suma !== total && total > 0 ? ` · faltan ${pesos(total - suma)}` : ''}
+          {importe(suma, moneda)} de {importe(total, moneda)}
+          {suma !== total && total > 0 ? ` · faltan ${importe(total - suma, moneda)}` : ''}
         </p>
       </div>
     </div>

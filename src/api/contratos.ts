@@ -10,6 +10,9 @@ export type TipoContrato =
   | 'mediacion'
   | 'iguala';
 
+/** Unidad en la que se pacta el contrato. Los montos van en centésimos de esa unidad. */
+export type Moneda = 'ARS' | 'USD' | 'JUS';
+
 export type Modalidad = 'fijo' | 'porcentaje' | 'abono_mensual' | 'por_hora';
 
 export interface InfoTipo {
@@ -75,6 +78,9 @@ interface CuotaDato {
 
 export interface Honorarios {
   modalidad: Modalidad;
+  moneda: Moneda;
+  /** En dólares: qué cotización se usa si paga en pesos. */
+  tipo_cotizacion: string;
   monto_total: number;
   porcentaje_bp: number;
   valor_hora: number;
@@ -155,6 +161,7 @@ export interface ContratoResumen {
   clientes: string[];
   causas: string[];
   modalidad: Modalidad;
+  moneda: Moneda;
   porcentaje_bp: number | null;
   monto_total: number;
   resultado_monto: number | null;
@@ -180,7 +187,10 @@ interface CuotaConEstado {
 interface Pago {
   id: string;
   fecha: string;
+  /** Lo que cancela, en la moneda del contrato. */
   monto: number;
+  /** Pesos recibidos, si el contrato es en dólares o en Jus. */
+  monto_ars: number | null;
   medio: string | null;
   recibo_numero: string | null;
   notas: string | null;
@@ -198,7 +208,7 @@ export interface ContratoDetalle extends Omit<ContratoResumen, 'cobranza'> {
   cierre_fecha: string | null;
 }
 
-export type ResumenTableros = Record<Etiqueta, { cantidad: number; monto: number }>;
+export type ResumenTableros = Record<Etiqueta, { cantidad: number; monto: number; otras: Partial<Record<'USD' | 'JUS', number>> }>;
 
 const ruta = (id: string) => `/contratos/${encodeURIComponent(id)}`;
 const post = (cuerpo: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(cuerpo) });
@@ -216,8 +226,8 @@ export const api = {
   firmar: (id: string, fecha_firma?: string) => pedido<{ id: string }>(`${ruta(id)}/vigente`, post({ fecha_firma })),
   cerrar: (id: string, motivo: string) => pedido<{ id: string }>(`${ruta(id)}/cerrar`, post({ motivo })),
   reabrir: (id: string) => pedido<{ id: string }>(`${ruta(id)}/reabrir`, post({})),
-  pagar: (id: string, pago: { fecha: string; monto: number; medio?: string; recibo_numero?: string; notas?: string }) => pedido<{ id: string }>(`${ruta(id)}/pagos`, post(pago)),
-  borrarPago: (id: string, pagoId: string) => pedido<{ id: string }>(`${ruta(id)}/pagos/${encodeURIComponent(pagoId)}`, { method: 'DELETE' }),
+  pagar: (id: string, pago: { fecha: string; monto: number; monto_ars?: number; medio?: string; recibo_numero?: string; notas?: string }) => pedido<{ id: string }>(`${ruta(id)}/pagos`, post(pago)),
+  anularPago: (id: string, pagoId: string, motivo: string) => pedido<{ id: string }>(`${ruta(id)}/pagos/${encodeURIComponent(pagoId)}/anular`, post({ motivo })),
   agregarCuota: (id: string, cuota: { concepto: string; vencimiento?: string | null; monto: number }) => pedido<{ id: string }>(`${ruta(id)}/cuotas`, post(cuota)),
   borrarCuota: (id: string, cuotaId: string) => pedido<{ id: string }>(`${ruta(id)}/cuotas/${encodeURIComponent(cuotaId)}`, { method: 'DELETE' }),
   cargarResultado: (id: string, resultado_monto: number) => pedido<{ honorarios: number }>(`${ruta(id)}/resultado`, patch({ resultado_monto })),

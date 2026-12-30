@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { CornerDownLeftIcon, FolderOpenIcon, SearchIcon, UsersIcon, type LucideIcon } from 'lucide-react';
 import { api as clientesApi, type Cliente } from '../api/cliente';
 import { api as expedientesApi, type Expediente } from '../api/expedientes';
-import { EVENTO_PALETA, SECCIONES } from '../navegacion';
+import { EVENTO_PALETA, secciones } from '../navegacion';
 
 /** Compara sin tildes ni mayúsculas: "Rodriguez" encuentra "Rodríguez". */
 function normalizar(texto: string): string {
@@ -78,7 +78,7 @@ export function PaletaComandos() {
 
   const opciones = useMemo<Opcion[]>(() => {
     const tokens = normalizar(consulta).split(/\s+/).filter(Boolean);
-    const pantallas: Opcion[] = SECCIONES.filter((s) => tokens.length === 0 || coincide(tokens, s.etiqueta)).map((s) => ({
+    const pantallas: Opcion[] = secciones().filter((s) => tokens.length === 0 || coincide(tokens, s.etiqueta)).map((s) => ({
       id: `pantalla:${s.ruta}`,
       grupo: 'Ir a',
       titulo: s.etiqueta,
