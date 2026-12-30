@@ -21,6 +21,20 @@ export interface ConfiguracionEstudio {
     actualizado_en: number | null;
     cifrado_listo: boolean;
   };
+  mercado_pago:
+    | { conectado: false }
+    | {
+        conectado: true;
+        /** Nombre de la cuenta en Mercado Pago. */
+        cuenta: string;
+        /** Comisión sin IVA, en centésimos de punto (156 = 1,56 %). */
+        comision_bp: number;
+        plazo_dias: number;
+        actualizado_en: number;
+        leido_en: number | null;
+        /** Por qué falló la última consulta de pagos; null si salió bien. */
+        error: string | null;
+      };
 }
 
 /** Datos del estudio que van en los escritos (el domicilio procesal sale de acá). */
@@ -55,5 +69,10 @@ export const api = {
   /** Comprueba las credenciales en el portal y, solo si las acepta, las guarda cifradas. */
   cargarPortal: (domicilio: string, clave: string) =>
     pedido<{ cargado: true; etiqueta: string }>('/configuracion/portal', { method: 'PUT', body: JSON.stringify({ domicilio, clave }) }),
+  /** Comprueba el Access Token en Mercado Pago y, solo si lo acepta, lo guarda cifrado. */
+  conectarMercadoPago: (d: { credencial: string; comision_bp: number; plazo_dias: number }) =>
+    pedido<{ conectado: true; cuenta: string }>('/configuracion/mercado-pago', { method: 'PUT', body: JSON.stringify(d) }),
+  cambiarTarifa: (d: { comision_bp: number; plazo_dias: number }) => pedido<{ comision_bp: number }>('/configuracion/mercado-pago', { method: 'PATCH', body: JSON.stringify(d) }),
+  desconectarMercadoPago: () => pedido<{ ok: true }>('/configuracion/mercado-pago', { method: 'DELETE' }),
   quitarPortal: () => pedido<{ ok: true }>('/configuracion/portal', { method: 'DELETE' }),
 };

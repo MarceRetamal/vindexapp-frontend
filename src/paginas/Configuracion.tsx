@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BuildingIcon, CheckIcon, KeyRoundIcon, MessageCircleIcon, UsersIcon } from 'lucide-react';
+import { BuildingIcon, CheckIcon, CreditCardIcon, KeyRoundIcon, MessageCircleIcon, UsersIcon } from 'lucide-react';
 import { Button } from '@/componentes/ui/button';
 import { Input } from '@/componentes/ui/input';
 import { api, type ConfiguracionEstudio, type DatosEstudio } from '../api/configuracion';
@@ -11,6 +11,8 @@ import { sesionActual } from '../api/whoami';
 import { ErrorBanner } from '../componentes/ErrorBanner';
 import { ListSkeleton } from '../componentes/ListSkeleton';
 import { PageHeader } from '../componentes/PageHeader';
+import { Elegir, Porcentaje } from '../componentes/contratos/campos';
+import { porcentaje } from '../lib/cupones';
 import { haceCuanto } from '../lib/fechas';
 
 const campoClases = 'rounded-sharp bg-graphite border-line focus-visible:ring-silver';
@@ -44,7 +46,7 @@ export function Configuracion() {
       <PageHeader
         eyebrow="Estudio"
         title="Configuración"
-        descripcion="Los datos del estudio, los avisos por WhatsApp y la lectura del portal de la SCBA son tuyos: los cargás vos y solo vos los manejás."
+        descripcion="Los datos del estudio, los avisos por WhatsApp, la lectura del portal de la SCBA y la cuenta de Mercado Pago son tuyos: los cargás vos y solo vos los manejás."
       />
       {error && <ErrorBanner message={error} />}
       {!cfg && !error && <ListSkeleton rows={2} />}
@@ -59,6 +61,7 @@ export function Configuracion() {
           <SeccionUsuarios />
           <SeccionWhatsApp cfg={cfg} recargar={recargar} />
           <SeccionPortal cfg={cfg} recargar={recargar} />
+          <SeccionMercadoPago cfg={cfg} recargar={recargar} />
           {cfg.puede_editar && <SeccionPruebaMev />}
         </div>
       )}
@@ -504,6 +507,133 @@ function SeccionUsuarios() {
         </form>
       )}
 
+      <Mensaje texto={mensaje?.texto ?? null} tipo={mensaje?.tipo ?? 'ok'} />
+    </section>
+  );
+}
+
+/** Comisión de link de pago y checkout para Provincia de Buenos Aires, sin IVA: mercadopago.com.ar/ayuda/49750 (30/12/2026). */
+const TARIFAS = [
+  { plazo: 35, bp: 156 },
+  { plazo: 18, bp: 356 },
+  { plazo: 10, bp: 461 },
+  { plazo: 0, bp: 660 },
+];
+const textoPlazo = (dias: number) => (dias === 0 ? 'al instante' : `a los ${dias} días`);
+
+function SeccionMercadoPago({ cfg, recargar }: { cfg: ConfiguracionEstudio; recargar: () => void }) {
+  const mp = cfg.mercado_pago;
+  const actual = mp.conectado ? mp : null;
+  const [credencial, setCredencial] = useState('');
+  const [plazo, setPlazo] = useState(actual?.plazo_dias ?? 35);
+  const [comision, setComision] = useState(actual?.comision_bp ?? 156);
+  const [editando, setEditando] = useState<'credencial' | 'tarifa' | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [mensaje, setMensaje] = useState<{ texto: string; tipo: 'ok' | 'error' } | null>(null);
+  const conCredencial = !actual || editando === 'credencial';
+
+  async function hacer(accion: () => Promise<unknown>, listo: string) {
+    setOcupado(true);
+    setMensaje(null);
+    try {
+      await accion();
+      setEditando(null);
+      setMensaje({ texto: listo, tipo: 'ok' });
+    } catch (err) {
+      setMensaje({ texto: mensajeDeError(err), tipo: 'error' });
+    } finally {
+      // La credencial no queda en pantalla pase lo que pase.
+      setCredencial('');
+      setOcupado(false);
+      recargar();
+    }
+  }
+  function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    const tarifa = { comision_bp: comision, plazo_dias: plazo };
+    void hacer(() => (conCredencial ? api.conectarMercadoPago({ credencial: credencial.trim(), ...tarifa }) : api.cambiarTarifa(tarifa)), conCredencial ? 'Listo: la cuenta quedó conectada. Ya podés emitir cupones con enlace y QR.' : 'Comisión actualizada. Vale para los próximos cupones.');
+  }
+
+  return (
+    <section className="superficie p-6 sm:p-8" aria-label="Mercado Pago">
+      <Encabezado icono={CreditCardIcon} titulo="Mercado Pago" estado={actual ? 'Conectado' : 'Sin conectar'} activo={actual !== null} />
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-silver-deep">
+        Tus cupones llevan un enlace y un QR para pagar con tarjeta, dinero en cuenta, Rapipago o Pago Fácil. El dinero entra a tu cuenta y el pago se registra solo en el contrato.
+      </p>
+
+      {actual && editando === null && (
+        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div>
+            <div className={etiquetaClases}>Cuenta</div>
+            <div className="mt-0.5 break-all text-[15px] font-bold text-white">{actual.cuenta}</div>
+            <div className="mt-0.5 text-xs text-text-gray-light">Comisión {porcentaje(actual.comision_bp)} más IVA, con el dinero disponible {textoPlazo(actual.plazo_dias)}.</div>
+            {actual.error ? (
+              <div role="alert" className="mt-1 text-xs text-warning">La última consulta de pagos falló: {actual.error}</div>
+            ) : (
+              actual.leido_en && <div className="mt-1 text-xs text-text-gray-light">Última consulta de pagos {haceCuanto(actual.leido_en)}.</div>
+            )}
+          </div>
+          {cfg.puede_editar && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" size="sm" className={botonSecundario} disabled={ocupado} onClick={() => setEditando('tarifa')}>Cambiar comisión</Button>
+              <Button variant="ghost" size="sm" className={botonSecundario} disabled={ocupado} onClick={() => setEditando('credencial')}>Cambiar credencial</Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={botonSecundario}
+                disabled={ocupado}
+                onClick={() => {
+                  if (window.confirm('Los próximos cupones saldrán solo por transferencia y el sistema dejará de ver las devoluciones. ¿Desconectamos la cuenta?')) void hacer(api.desconectarMercadoPago, 'Cuenta desconectada.');
+                }}
+              >
+                Desconectar
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {cfg.puede_editar && cfg.portal.cifrado_listo && (!actual || editando !== null) && (
+        <form onSubmit={guardar} className="mt-5 flex max-w-xl flex-col gap-4" autoComplete="off">
+          {conCredencial && (
+            <>
+              <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed text-silver">
+                <li>Entrá a <a href="https://www.mercadopago.com.ar/developers/panel/app" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Tus integraciones</a> con la cuenta donde querés cobrar.</li>
+                <li>Creá una aplicación para pagos en línea con Checkout Pro. El nombre es para vos, por ejemplo “Cupones”.</li>
+                <li>Abrí Credenciales de producción, activalas si te lo pide y copiá el <strong className="text-white">Access Token</strong>.</li>
+                <li>Pegalo acá. No lo mandes por chat ni por mail: permite operar con tu cuenta.</li>
+              </ol>
+              <div>
+                <label htmlFor="cfg-mp" className={etiquetaClases}>Access Token de producción</label>
+                <Input id="cfg-mp" type="password" className={`${campoClases} mt-1`} value={credencial} onChange={(e) => setCredencial(e.target.value)} placeholder="APP_USR-…" autoComplete="new-password" required />
+              </div>
+            </>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Elegir
+              etiqueta="Cuándo disponés del dinero"
+              valor={TARIFAS.some((t) => t.plazo === plazo && t.bp === comision) ? String(plazo) : 'otra'}
+              onCambio={(v) => {
+                const t = TARIFAS.find((x) => String(x.plazo) === v);
+                if (!t) return;
+                setPlazo(t.plazo);
+                setComision(t.bp);
+              }}
+              opciones={[...TARIFAS.map((t) => ({ valor: String(t.plazo), texto: `${textoPlazo(t.plazo)[0]!.toUpperCase()}${textoPlazo(t.plazo).slice(1)} · ${porcentaje(t.bp)}` })), ...(TARIFAS.some((t) => t.plazo === plazo && t.bp === comision) ? [] : [{ valor: 'otra', texto: 'Otra comisión' }])]}
+              ayuda="Tiene que ser el mismo plazo que elegiste en tu cuenta de Mercado Pago."
+            />
+            <Porcentaje etiqueta="Comisión sin IVA" bp={comision} onCambio={setComision} ayuda="Tarifas publicadas para Provincia de Buenos Aires. Si la tuya es otra, corregila." />
+          </div>
+          <p className="text-xs leading-relaxed text-text-gray-light">
+            {conCredencial && 'Antes de guardar la probamos; si Mercado Pago la rechaza, no se guarda nada. Se guarda cifrada y ninguna pantalla la vuelve a mostrar. '}
+            Con esta comisión se calcula el costo de cobro, que paga el cliente solo si lo aceptó en el contrato.
+          </p>
+          <div className="flex gap-2">
+            <Button type="submit" className={botonPrincipal} disabled={ocupado || (conCredencial && credencial.trim() === '')}>{ocupado ? 'Comprobando…' : conCredencial ? 'Probar y conectar' : 'Guardar'}</Button>
+            {editando && <Button type="button" variant="ghost" className={botonSecundario} disabled={ocupado} onClick={() => setEditando(null)}>Cancelar</Button>}
+          </div>
+        </form>
+      )}
       <Mensaje texto={mensaje?.texto ?? null} tipo={mensaje?.tipo ?? 'ok'} />
     </section>
   );

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import qrcode from 'qrcode-generator';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/componentes/ui/button';
 import { api, type Cupon } from '../api/cupones';
@@ -6,8 +7,27 @@ import { ErrorBanner } from '../componentes/ErrorBanner';
 import { ListSkeleton } from '../componentes/ListSkeleton';
 import { botonPrincipal, botonSecundario } from '../componentes/contratos/campos';
 import { importe, pesos } from '../lib/contratos';
-import { ESTADO_CUPON, mensajeDelCupon } from '../lib/cupones';
+import { ESTADO_CUPON, mensajeDelCupon, porcentaje } from '../lib/cupones';
 import { fechaConDia, fechaCorta } from '../lib/fechas';
+
+/** QR que abre el enlace de pago. Se dibuja acá: el enlace no pasa por ningún otro servicio. */
+function Qr({ texto }: { texto: string }) {
+  const { lado, trazo } = useMemo(() => {
+    const qr = qrcode(0, 'M');
+    qr.addData(texto);
+    qr.make();
+    const n = qr.getModuleCount();
+    let d = '';
+    for (let f = 0; f < n; f++) for (let c = 0; c < n; c++) if (qr.isDark(f, c)) d += `M${c + 4} ${f + 4}h1v1h-1z`;
+    return { lado: n + 8, trazo: d };
+  }, [texto]);
+  return (
+    <svg viewBox={`0 0 ${lado} ${lado}`} className="h-44 w-44 shrink-0" role="img" aria-label="Código QR para pagar con Mercado Pago" shapeRendering="crispEdges">
+      <rect width={lado} height={lado} fill="#fff" />
+      <path d={trazo} fill="#000" />
+    </svg>
+  );
+}
 
 /** El cupón como lo recibe el cliente: hoja en blanco y negro para imprimir o guardar en PDF, y mensaje para copiar. */
 export function CuponHoja() {
@@ -77,7 +97,13 @@ export function CuponHoja() {
             {c.cotizacion !== null && (
               <tr className="border-t border-neutral-300">
                 <td className="py-2 pr-4">Total de {importe(c.monto, c.moneda)} a {pesos(c.cotizacion)} por {c.moneda === 'JUS' ? 'Jus' : 'dólar'}{c.cotizacion_fuente ? ` (${c.cotizacion_fuente})` : ''}</td>
-                <td className="whitespace-nowrap py-2 text-right">{pesos(c.total)}</td>
+                <td className="whitespace-nowrap py-2 text-right">{pesos(c.total - c.costo_cobro)}</td>
+              </tr>
+            )}
+            {c.costo_cobro > 0 && (
+              <tr className="border-t border-neutral-300">
+                <td className="py-2 pr-4">Costo de cobro{c.mercado_pago && <span className="text-neutral-600"> · comisión de la plataforma de pagos ({porcentaje(c.mercado_pago.comision_bp)} más IVA), igual para todos los medios</span>}</td>
+                <td className="whitespace-nowrap py-2 text-right">{pesos(c.costo_cobro)}</td>
               </tr>
             )}
           </tbody>
@@ -94,6 +120,17 @@ export function CuponHoja() {
           </div>
         </div>
 
+        {c.mercado_pago && abierto && (
+          <section className="mt-6 flex flex-wrap items-center gap-6 break-inside-avoid">
+            <Qr texto={c.mercado_pago.enlace} />
+            <div className="min-w-0 flex-1 basis-56 text-sm">
+              <h2 className="font-bold">Pago con Mercado Pago</h2>
+              <p className="mt-2">Escaneá el código con la cámara del teléfono o abrí el enlace. Se puede pagar con tarjeta, dinero en cuenta, Rapipago o Pago Fácil.</p>
+              <a href={c.mercado_pago.enlace} target="_blank" rel="noreferrer" className="mt-2 inline-block font-bold underline underline-offset-4">Abrir el enlace de pago</a>
+            </div>
+          </section>
+        )}
+        {(t.alias || t.cbu) && (<>
         <h2 className="mt-6 font-bold">Pago por transferencia</h2>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
           {datos.map(([etiqueta, valor]) => (
@@ -104,6 +141,7 @@ export function CuponHoja() {
           ))}
         </dl>
         <p className="mt-4 text-sm">Poné {c.numero} en el concepto de la transferencia y mandale el comprobante al estudio.</p>
+        </>)}
         {c.cotizacion !== null && <p className="mt-2 text-sm">El importe en pesos vale hasta el vencimiento. Después se calcula con la cotización del día.</p>}
         <p className="mt-6 text-xs text-neutral-600">Este cupón no es un recibo ni una factura.</p>
       </article>

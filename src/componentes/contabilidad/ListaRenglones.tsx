@@ -32,7 +32,7 @@ export function ListaRenglones({ renglones, alCambiar, conCliente = true }: { re
             <span className={`ml-auto whitespace-nowrap text-[15px] tabular-nums ${anulado ? 'text-text-gray-light line-through' : r.tipo === 'ingreso' ? 'text-success' : 'text-white'}`}>
               {r.tipo === 'ingreso' ? '+' : '−'} {importe(r.monto, r.moneda)}
             </span>
-            {!anulado && (
+            {!anulado && r.origen !== 'cupon' && (
               <BotonAnular
                 descripcion={`${r.concepto} (${importe(r.monto, r.moneda)})`}
                 anular={(motivo) => (r.contrato_id ? contratosApi.anularPago(r.contrato_id, r.id, motivo) : r.origen === 'oficio' ? api.anularOficio(r.id, motivo) : api.anular(r.id, motivo))}
