@@ -15,13 +15,15 @@ import { ListSkeleton } from '../componentes/ListSkeleton';
 import { PageHeader } from '../componentes/PageHeader';
 import { FormMovimiento } from '../componentes/contabilidad/FormMovimiento';
 import { GastosMensuales } from '../componentes/contabilidad/GastosMensuales';
+import { HonorariosOficio } from '../componentes/contabilidad/HonorariosOficio';
 import { ListaRenglones } from '../componentes/contabilidad/ListaRenglones';
 import { Monto, botonPrincipal } from '../componentes/contratos/campos';
 
-type Pestana = 'libro' | 'clientes' | 'mensuales';
+type Pestana = 'libro' | 'clientes' | 'oficio' | 'mensuales';
 const PESTANAS: { valor: Pestana; texto: string }[] = [
   { valor: 'libro', texto: 'Libro' },
   { valor: 'clientes', texto: 'Clientes' },
+  { valor: 'oficio', texto: 'De oficio' },
   { valor: 'mensuales', texto: 'Gastos mensuales' },
 ];
 const CERO = { honorarios: 0, otros_ingresos: 0, gastos: 0, neto: 0, fondos_de_clientes: 0 };
@@ -71,7 +73,7 @@ export function Contabilidad() {
       <PageHeader
         eyebrow="Estudio"
         title="Contabilidad"
-        descripcion="Lo que efectivamente se cobró y se pagó cada mes. Los pagos de los contratos entran solos."
+        descripcion="Lo que efectivamente se cobró y se pagó cada mes. Los pagos de los contratos y los honorarios de oficio entran solos."
         ctaLabel="Registrar movimiento"
         onCta={() => setCargando(true)}
       />
@@ -125,6 +127,7 @@ export function Contabilidad() {
           <ListaRenglones renglones={alDia.renglones} alCambiar={() => void cargar()} />
         ))}
       {pestana === 'clientes' && <Cuentas key={version} />}
+      {pestana === 'oficio' && <HonorariosOficio alCambiar={() => void cargar()} />}
       {pestana === 'mensuales' && <GastosMensuales alCambiar={() => void cargar()} />}
     </div>
   );
@@ -143,6 +146,11 @@ function Cifras({ datos }: { datos: MesContable }) {
         <Cifra etiqueta="Por cobrar" valor={importe(deuda?.saldo ?? 0)} detalle={deuda && deuda.vencido > 0 ? `${importe(deuda.vencido)} ya vencidos` : 'de todos los contratos, a hoy'} tono={deuda && deuda.vencido > 0 ? 'alerta' : undefined} />
       </dl>
       <div className="mb-6 flex flex-col gap-1 text-xs tabular-nums text-text-gray-light">
+        {datos.oficio.pendientes > 0 && (
+          <p>
+            <strong className="text-silver">De oficio, a cargo de la Procuración:</strong> {importe(datos.oficio.jus_pendientes, 'JUS')} por cobrar.
+          </p>
+        )}
         {otras.map((m) => {
           const r = datos.resumen[m] ?? CERO;
           const d = datos.por_cobrar[m];

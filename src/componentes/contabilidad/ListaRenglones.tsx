@@ -35,7 +35,7 @@ export function ListaRenglones({ renglones, alCambiar, conCliente = true }: { re
             {!anulado && (
               <BotonAnular
                 descripcion={`${r.concepto} (${importe(r.monto, r.moneda)})`}
-                anular={(motivo) => (r.contrato_id ? contratosApi.anularPago(r.contrato_id, r.id, motivo) : api.anular(r.id, motivo))}
+                anular={(motivo) => (r.contrato_id ? contratosApi.anularPago(r.contrato_id, r.id, motivo) : r.origen === 'oficio' ? api.anularOficio(r.id, motivo) : api.anular(r.id, motivo))}
                 alAnular={alCambiar}
               />
             )}
