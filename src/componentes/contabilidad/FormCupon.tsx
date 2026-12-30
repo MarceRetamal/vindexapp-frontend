@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { api as clientesApi } from '../../api/cliente';
 import { api, type ListaCupones } from '../../api/cupones';
 import type { ContratoDetalle } from '../../api/contratos';
 import { importe, pesos } from '../../lib/contratos';
@@ -9,10 +10,13 @@ import { ErrorBanner } from '../ErrorBanner';
 import { Casilla, Elegir, Monto, Seccion, Texto } from '../contratos/campos';
 import { Botones, useEnvio } from './envio';
 
-/** Con qué se puede cobrar. Mercado Pago va propuesto si la cuenta está conectada. */
-function useMedios() {
+const ES_CORREO = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$/;
+
+/** Con qué se puede cobrar. Mercado Pago va propuesto si la cuenta está conectada, con el correo que figura en la ficha del cliente. */
+function useMedios(clienteId: string | null, correoDelContrato = '') {
   const [medios, setMedios] = useState<Pick<ListaCupones, 'mercado_pago' | 'transferencia'> | null>(null);
   const [conEnlace, setConEnlace] = useState(false);
+  const [correo, setCorreo] = useState(correoDelContrato);
   useEffect(() => {
     api
       .listar()
@@ -22,10 +26,18 @@ function useMedios() {
       })
       .catch(() => setMedios({ mercado_pago: null, transferencia: null }));
   }, []);
-  return { medios, conEnlace, setConEnlace };
+  useEffect(() => {
+    if (!clienteId) return;
+    clientesApi
+      .obtenerCliente(clienteId)
+      .then((c) => c.email && setCorreo(c.email))
+      .catch(() => undefined);
+  }, [clienteId]);
+  const listo = medios !== null && (!conEnlace || ES_CORREO.test(correo.trim()));
+  return { medios, conEnlace, setConEnlace, correo, setCorreo, listo };
 }
 
-function CasillaEnlace({ medios, conEnlace, setConEnlace }: ReturnType<typeof useMedios>) {
+function CasillaEnlace({ medios, conEnlace, setConEnlace, correo, setCorreo }: ReturnType<typeof useMedios>) {
   if (!medios) return null;
   if (!medios.mercado_pago) {
     return (
@@ -35,9 +47,21 @@ function CasillaEnlace({ medios, conEnlace, setConEnlace }: ReturnType<typeof us
     );
   }
   return (
-    <Casilla valor={conEnlace} onCambio={setConEnlace} ayuda={medios.transferencia ? 'La transferencia sigue disponible, por el mismo importe.' : 'Falta cargar el alias o el CBU: el cupón sale solo con Mercado Pago.'}>
-      Incluir enlace y QR de Mercado Pago
-    </Casilla>
+    <>
+      <Casilla valor={conEnlace} onCambio={setConEnlace} ayuda={medios.transferencia ? 'La transferencia sigue disponible, por el mismo importe.' : 'Falta cargar el alias o el CBU: el cupón sale solo con Mercado Pago.'}>
+        Incluir enlace y QR de Mercado Pago
+      </Casilla>
+      {conEnlace && (
+        <Texto
+          etiqueta="Correo del cliente"
+          tipo="email"
+          className="max-w-md"
+          valor={correo}
+          onCambio={setCorreo}
+          ayuda="Al emitir se le envía a Mercado Pago, que lo exige. No se le mandan el nombre, el DNI ni la carátula."
+        />
+      )}
+    </>
   );
 }
 
@@ -50,7 +74,7 @@ export function CuponDeContrato({ contrato, onCerrar }: { contrato: ContratoDeta
   const [cotizacion, setCotizacion] = useState(0);
   // Una cotización envejece: el cupón en otra moneda se propone corto.
   const [vence, setVence] = useState(sumarDias(hoyEnArgentina(), moneda === 'ARS' ? 10 : 2));
-  const cobro = useMedios();
+  const cobro = useMedios(contrato.datos.clientes[0]?.cliente_id ?? null, contrato.datos.clientes[0]?.email);
   const { error, ocupado, enviar } = useEnvio(() => undefined);
 
   const incluidas = impagas.slice(0, impagas.findIndex((q) => q.id === hasta) + 1);
@@ -90,10 +114,10 @@ export function CuponDeContrato({ contrato, onCerrar }: { contrato: ContratoDeta
       <Botones
         texto="Emitir"
         ocupado={ocupado}
-        deshabilitado={total <= 0 || vence === '' || cobro.medios === null}
+        deshabilitado={total <= 0 || vence === '' || !cobro.listo}
         onGuardar={() =>
           void enviar(async () => {
-            const { id } = await api.emitir({ contrato_id: contrato.id, hasta_cuota_id: hasta, vence_en: vence, mercado_pago: cobro.conEnlace, ...(moneda === 'ARS' ? {} : { cotizacion }) });
+            const { id } = await api.emitir({ contrato_id: contrato.id, hasta_cuota_id: hasta, vence_en: vence, mercado_pago: cobro.conEnlace, correo: cobro.conEnlace ? cobro.correo.trim() : undefined, ...(moneda === 'ARS' ? {} : { cotizacion }) });
             navegar(`/contabilidad/cupones/${id}`);
           })
         }
@@ -109,7 +133,7 @@ export function CuponDeGastos({ clienteId, deuda, onCerrar }: { clienteId: strin
   const [monto, setMonto] = useState(deuda);
   const [detalle, setDetalle] = useState('');
   const [vence, setVence] = useState(sumarDias(hoyEnArgentina(), 10));
-  const cobro = useMedios();
+  const cobro = useMedios(clienteId);
   const { error, ocupado, enviar } = useEnvio(() => undefined);
   return (
     <div className="flex flex-col gap-3">
@@ -124,10 +148,10 @@ export function CuponDeGastos({ clienteId, deuda, onCerrar }: { clienteId: strin
       <Botones
         texto="Emitir"
         ocupado={ocupado}
-        deshabilitado={monto <= 0 || vence === '' || cobro.medios === null}
+        deshabilitado={monto <= 0 || vence === '' || !cobro.listo}
         onGuardar={() =>
           void enviar(async () => {
-            const { id } = await api.emitir({ cliente_id: clienteId, monto, detalle: detalle.trim() || undefined, vence_en: vence, mercado_pago: cobro.conEnlace });
+            const { id } = await api.emitir({ cliente_id: clienteId, monto, detalle: detalle.trim() || undefined, vence_en: vence, mercado_pago: cobro.conEnlace, correo: cobro.conEnlace ? cobro.correo.trim() : undefined });
             navegar(`/contabilidad/cupones/${id}`);
           })
         }

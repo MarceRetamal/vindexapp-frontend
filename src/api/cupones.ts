@@ -35,8 +35,12 @@ export interface Cupon {
     comision_bp: number;
     /** Hay un pago iniciado y sin acreditar (por ejemplo, un comprobante de Rapipago). */
     pendiente: boolean;
+    /** El enlace dejó de aceptar pagos (venció o el pago fue rechazado). */
+    enlace_cerrado: boolean;
     /** Lo que dejó Mercado Pago, descontada la comisión. */
     neto: number | null;
+    /** Mercado Pago no informó lo que descontó: es un cálculo con la tarifa cargada. */
+    neto_estimado: boolean;
     disponible_en: string | null;
   } | null;
   emitido_en: string;
@@ -74,7 +78,7 @@ export interface ListaCupones {
   cupones: Cupon[];
 }
 
-export type NuevoCupon = { vence_en: string; mercado_pago?: boolean } & ({ contrato_id: string; hasta_cuota_id: string; cotizacion?: number } | { cliente_id: string; monto: number; detalle?: string });
+export type NuevoCupon = { vence_en: string; mercado_pago?: boolean; correo?: string } & ({ contrato_id: string; hasta_cuota_id: string; cotizacion?: number } | { cliente_id: string; monto: number; detalle?: string });
 
 const post = (cuerpo: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(cuerpo) });
 const ruta = (id: string) => `/cupones/${encodeURIComponent(id)}`;
