@@ -599,8 +599,8 @@ function SeccionMercadoPago({ cfg, recargar }: { cfg: ConfiguracionEstudio; reca
             <>
               <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed text-silver">
                 <li>Entrá a <a href="https://www.mercadopago.com.ar/developers/panel/app" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-white">Tus integraciones</a> con la cuenta donde querés cobrar.</li>
-                <li>Creá una aplicación para pagos en línea con Checkout Pro. El nombre es para vos, por ejemplo “Cupones”.</li>
-                <li>Abrí Credenciales de producción, activalas si te lo pide y copiá el <strong className="text-white">Access Token</strong>.</li>
+                <li>Tocá Crear aplicación y elegí la solución <strong className="text-white">Checkout Pro</strong> y el tipo de API <strong className="text-white">API de Orders</strong>. El nombre es para vos, por ejemplo “Cupones”.</li>
+                <li>Dentro de la aplicación pasá de Prueba a <strong className="text-white">Producción</strong>, activá las credenciales si te lo pide y copiá el <strong className="text-white">Access Token</strong>. Las de prueba empiezan igual, pero no cobran dinero real.</li>
                 <li>Pegalo acá. No lo mandes por chat ni por mail: permite operar con tu cuenta.</li>
               </ol>
               <div>

@@ -129,8 +129,9 @@ function Fila({ c, alCambiar }: { c: Cupon; alCambiar: () => void }) {
             Emitido {fechaCorta(c.emitido_en)} · {c.estado === 'vencido' ? 'venció' : 'vence'} {fechaCorta(c.vence_en)}
             {c.cobrado_en && ` · pagado ${fechaCorta(c.cobrado_en)}`}
           </p>
-          {mp && abierto && <p className="text-xs text-text-gray-light">{mp.pendiente ? 'Pago con Mercado Pago iniciado: falta que se acredite.' : 'Con enlace de Mercado Pago: el pago se registra solo.'}</p>}
-          {mp?.neto != null && c.estado === 'pagado' && <p className="text-xs text-text-gray-light">Mercado Pago deja {pesos(mp.neto)}{mp.disponible_en && `, disponible el ${fechaCorta(mp.disponible_en)}`}</p>}
+          {mp?.enlace_cerrado && c.estado === 'emitido' && <p className="text-xs text-warning">El enlace de Mercado Pago ya no acepta pagos. Si el cliente va a pagar por ahí, anulá el cupón y emití otro.</p>}
+          {mp && abierto && !mp.enlace_cerrado && <p className="text-xs text-text-gray-light">{mp.pendiente ? 'Pago con Mercado Pago iniciado: falta que se acredite.' : 'Con enlace de Mercado Pago: el pago se registra solo.'}</p>}
+          {mp?.neto != null && c.estado === 'pagado' && <p className="text-xs text-text-gray-light">Mercado Pago deja {mp.neto_estimado && 'aproximadamente '}{pesos(mp.neto)}{mp.neto_estimado && ', según tu tarifa y sin retenciones'}{mp.disponible_en && `, disponible el ${fechaCorta(mp.disponible_en)}`}</p>}
           {consulta.error && <p role="alert" className="text-xs text-warning">{consulta.error}</p>}
           {c.otro_pago && <p className="text-xs text-warning">Después de emitirlo se registró otro pago. Si es la misma transferencia, anulá el cupón.</p>}
           {c.estado === 'anulado' && <p className="break-words text-xs text-warning">Anulado: {c.anulado_motivo}</p>}

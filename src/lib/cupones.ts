@@ -19,7 +19,7 @@ export const MOTIVO_REVISION: Record<PagoARevisar['motivo'], string> = {
   cupon_anulado: 'Pagó un cupón que ya estaba anulado. No se registró: cargalo en el contrato o devolvelo desde Mercado Pago.',
   repetido: 'Pagó un cupón que ya estaba pagado. No se registró: cargalo en el contrato como otro pago o devolvelo desde Mercado Pago.',
   devolucion_parcial: 'Hubo una devolución parcial. El sistema no la descuenta sola: anulá el pago y cargá lo que quedó.',
-  disputa: 'El cliente abrió un reclamo en Mercado Pago. Respondelo desde tu cuenta.',
+  disputa: 'Hay un contracargo: la tarjeta desconoció el pago. El pago sigue registrado. Respondelo desde tu cuenta de Mercado Pago.',
   devuelto: 'El dinero volvió al cliente. El pago quedó anulado y la deuda, impaga.',
   recuperado: 'Mercado Pago te devolvió un pago que estaba anulado. Volvé a cargarlo en el contrato.',
 };
@@ -28,16 +28,17 @@ export const MOTIVO_REVISION: Record<PagoARevisar['motivo'], string> = {
 export function mensajeDelCupon(c: Cupon & { estudio: string }): string {
   const t = c.transferencia;
   const transferencia = t.alias || t.cbu;
+  const mp = c.mercado_pago?.enlace_cerrado ? null : c.mercado_pago;
   return [
     `Hola, te paso los datos para el pago de ${c.concepto.toLowerCase()} (${c.detalle.map((d) => d.concepto).join(', ')}).`,
     '',
     `Importe: ${pesos(c.total)}${c.costo_cobro > 0 ? ` (incluye ${pesos(c.costo_cobro)} de costo de cobro)` : ''}`,
     `Vence: ${fechaCorta(c.vence_en)}`,
-    c.mercado_pago && '',
-    c.mercado_pago && 'Con tarjeta, dinero en cuenta, Rapipago o Pago Fácil:',
-    c.mercado_pago && c.mercado_pago.enlace,
+    mp && '',
+    mp && 'Con tarjeta, dinero en cuenta, Rapipago o Pago Fácil:',
+    mp && mp.enlace,
     transferencia && '',
-    transferencia && c.mercado_pago && 'O por transferencia:',
+    transferencia && mp && 'O por transferencia:',
     t.alias && `Alias: ${t.alias}`,
     t.cbu && `CBU: ${t.cbu}`,
     transferencia && t.titular && `Titular: ${t.titular}`,

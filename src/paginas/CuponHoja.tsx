@@ -67,6 +67,7 @@ export function CuponHoja() {
         )}
       </div>
       {error && <ErrorBanner message={error} />}
+      {abierto && c.mercado_pago?.enlace_cerrado && <p role="alert" className="mb-4 text-sm text-warning">El enlace de Mercado Pago ya no acepta pagos y se quitó de la hoja. Para cobrar por ahí, anulá el cupón y emití otro.</p>}
       {!abierto && <p className="mb-4 text-sm text-warning">{c.estado === 'vencido' ? 'El cupón venció: no se lo mandes al cliente. Anulalo y emití otro.' : 'Este cupón ya no se puede pagar.'}</p>}
 
       <article className="hoja-imprimible bg-white p-6 text-black sm:p-10" aria-label={`Cupón ${c.numero}`}>
@@ -120,7 +121,7 @@ export function CuponHoja() {
           </div>
         </div>
 
-        {c.mercado_pago && abierto && (
+        {c.mercado_pago && !c.mercado_pago.enlace_cerrado && abierto && (
           <section className="mt-6 flex flex-wrap items-center gap-6 break-inside-avoid">
             <Qr texto={c.mercado_pago.enlace} />
             <div className="min-w-0 flex-1 basis-56 text-sm">
